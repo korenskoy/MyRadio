@@ -1,4 +1,5 @@
 import Foundation
+import os
 import RadioBrowserKit
 
 enum PersistenceError: Error {
@@ -14,6 +15,11 @@ actor Persistence {
     private let corruptedDirectory: URL
     private let maxBackups = 3
 
+    /// Serializes disk writes between actor-isolated `save(...)` and
+    /// `nonisolated save*Sync(...)` on app termination, and suppresses any
+    /// late actor writes once termination has begun.
+    private let writeLock = OSAllocatedUnfairLock<Bool>(initialState: false)
+
     /// Monotonic per-file write generation. A `save(...)` whose generation is
     /// older than the latest one already applied for that file is dropped —
     /// this keeps two rapidly-scheduled writes from landing out of order and
@@ -24,9 +30,13 @@ actor Persistence {
     /// app's debug log. Hops to the log on whatever thread it was given.
     private var logError: (@Sendable (String) -> Void)?
 
-    init() {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        directory = appSupport.appendingPathComponent("MyRadio", isDirectory: true)
+    init(directory customDirectory: URL? = nil) {
+        if let customDirectory {
+            directory = customDirectory
+        } else {
+            let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            directory = appSupport.appendingPathComponent("MyRadio", isDirectory: true)
+        }
         backupDirectory = directory.appendingPathComponent("backups", isDirectory: true)
         corruptedDirectory = directory.appendingPathComponent("corrupted", isDirectory: true)
 
@@ -57,6 +67,20 @@ actor Persistence {
         save(stations, to: "favorite-stations.json", generation: generation)
     }
 
+    // MARK: - Played station snapshots (for History & Restore Last Station)
+
+    func loadPlayedStations() throws -> [String: Station] {
+        try load("played-stations.json") ?? [:]
+    }
+
+    func savePlayedStations(_ stations: [String: Station], generation: Int) {
+        save(stations, to: "played-stations.json", generation: generation)
+    }
+
+    nonisolated func savePlayedStationsSync(_ stations: [String: Station]) {
+        saveSync(stations, to: "played-stations.json")
+    }
+
     // MARK: - History
 
     func loadHistory() throws -> [HistoryEntry] {
@@ -68,12 +92,10 @@ actor Persistence {
     }
 
     /// Synchronous, blocking history write for the app-termination path, where
-    /// awaiting the actor is impossible. Bypasses backups/generation — the app
-    /// is going away and this is the authoritative final snapshot.
+    /// awaiting the actor is impossible. Marks termination under `writeLock` so
+    /// no concurrent actor save can overwrite this final snapshot.
     nonisolated func saveHistorySync(_ history: [HistoryEntry]) {
-        let url = directory.appendingPathComponent("history.json")
-        guard let data = try? JSONEncoder.app.encode(history) else { return }
-        try? data.write(to: url, options: .atomic)
+        saveSync(history, to: "history.json")
     }
 
     // MARK: - Preferences (volume + active tab)
@@ -88,14 +110,20 @@ actor Persistence {
 
     /// Synchronous preferences write for the app-termination path.
     nonisolated func savePreferencesSync(_ prefs: Preferences) {
-        let url = directory.appendingPathComponent("preferences.json")
-        guard let data = try? JSONEncoder.app.encode(prefs) else { return }
-        try? data.write(to: url, options: .atomic)
+        saveSync(prefs, to: "preferences.json")
     }
 
-    func resetPreferences() {
-        let url = directory.appendingPathComponent("preferences.json")
-        try? FileManager.default.removeItem(at: url)
+    func resetPreferences(generation: Int) {
+        lastWriteGen["preferences.json"] = max(lastWriteGen["preferences.json"] ?? 0, generation)
+        let fm = FileManager.default
+        writeLock.withLock { isTerminating in
+            guard !isTerminating else { return }
+            try? fm.removeItem(at: directory.appendingPathComponent("preferences.json"))
+            for i in 1...maxBackups {
+                let backupURL = backupDirectory.appendingPathComponent("preferences.\(i).json")
+                try? fm.removeItem(at: backupURL)
+            }
+        }
     }
 
     nonisolated var directoryURL: URL { directory }
@@ -118,9 +146,10 @@ actor Persistence {
     ///   nor any backup can be decoded. The corrupt primary is archived first.
     private func load<T: Decodable>(_ filename: String) throws -> T? {
         let url = directory.appendingPathComponent(filename)
+        let decoder = Self.makeDecoder()
 
         if let data = try? Data(contentsOf: url) {
-            if let decoded = try? JSONDecoder.app.decode(T.self, from: data) {
+            if let decoded = try? decoder.decode(T.self, from: data) {
                 return decoded
             }
             // Primary exists but won't decode — try backups before giving up.
@@ -145,25 +174,31 @@ actor Persistence {
     private func loadFromBackup<T: Decodable>(_ filename: String) -> T? {
         let base = (filename as NSString).deletingPathExtension
         let ext = (filename as NSString).pathExtension
+        let decoder = Self.makeDecoder()
         for i in 1...maxBackups {
             let backupURL = backupDirectory.appendingPathComponent("\(base).\(i).\(ext)")
             guard let data = try? Data(contentsOf: backupURL) else { continue }
-            if let result = try? JSONDecoder.app.decode(T.self, from: data) {
+            if let result = try? decoder.decode(T.self, from: data) {
                 return result
             }
         }
         return nil
     }
 
-    /// Copies (not moves) the corrupt primary into `corrupted/` with a timestamp
-    /// so it survives subsequent backup rotation and stays available for manual
-    /// recovery.
+    /// Moves the corrupt primary into `corrupted/` with a timestamp so it
+    /// survives backup rotation for manual recovery without creating duplicate
+    /// copies on every subsequent launch.
     private func archiveCorrupted(_ filename: String, primaryURL: URL) {
         let fm = FileManager.default
         guard fm.fileExists(atPath: primaryURL.path) else { return }
         let dst = corruptedDirectory.appendingPathComponent("\(filename).\(Self.archiveStamp()).bak")
         try? fm.removeItem(at: dst)
-        try? fm.copyItem(at: primaryURL, to: dst)
+        do {
+            try fm.moveItem(at: primaryURL, to: dst)
+        } catch {
+            try? fm.copyItem(at: primaryURL, to: dst)
+            try? fm.removeItem(at: primaryURL)
+        }
     }
 
     private func save<T: Encodable>(_ value: T, to filename: String, generation: Int) {
@@ -173,12 +208,24 @@ actor Persistence {
 
         let url = directory.appendingPathComponent(filename)
         do {
-            let data = try JSONEncoder.app.encode(value)
-            rotateBackups(for: filename, primaryURL: url)
-            try data.write(to: url, options: .atomic)
+            let data = try Self.makeEncoder().encode(value)
+            try writeLock.withLock { isTerminating in
+                guard !isTerminating else { return }
+                rotateBackups(for: filename, primaryURL: url)
+                try data.write(to: url, options: .atomic)
+            }
         } catch {
             // Old file is left intact; surface the failure instead of pretending it saved.
             logError?("Failed to save \(filename): \(error.localizedDescription)")
+        }
+    }
+
+    private nonisolated func saveSync<T: Encodable>(_ value: T, to filename: String) {
+        let url = directory.appendingPathComponent(filename)
+        guard let data = try? Self.makeEncoder().encode(value) else { return }
+        writeLock.withLock { isTerminating in
+            isTerminating = true
+            try? data.write(to: url, options: .atomic)
         }
     }
 
@@ -189,9 +236,10 @@ actor Persistence {
         let base = (filename as NSString).deletingPathExtension
         let ext = (filename as NSString).pathExtension
 
-        // Shift existing backups: 2→3, 1→2
+        // Shift existing backups: 2→3, 1→2 (only overwrite dst when src exists).
         for i in stride(from: maxBackups - 1, through: 1, by: -1) {
             let src = backupDirectory.appendingPathComponent("\(base).\(i).\(ext)")
+            guard fm.fileExists(atPath: src.path) else { continue }
             let dst = backupDirectory.appendingPathComponent("\(base).\(i + 1).\(ext)")
             try? fm.removeItem(at: dst)
             try? fm.moveItem(at: src, to: dst)
@@ -208,6 +256,19 @@ actor Persistence {
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyyMMdd-HHmmss"
         return f.string(from: Date())
+    }
+
+    private nonisolated static func makeDecoder() -> JSONDecoder {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .secondsSince1970
+        return d
+    }
+
+    private nonisolated static func makeEncoder() -> JSONEncoder {
+        let e = JSONEncoder()
+        e.dateEncodingStrategy = .secondsSince1970
+        e.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return e
     }
 }
 
@@ -229,22 +290,3 @@ struct Preferences: Codable {
 
 extension AppTheme: Codable {}
 extension AccentName: Codable {}
-
-// MARK: - Coders
-
-private extension JSONDecoder {
-    nonisolated static let app: JSONDecoder = {
-        let d = JSONDecoder()
-        d.dateDecodingStrategy = .secondsSince1970
-        return d
-    }()
-}
-
-private extension JSONEncoder {
-    nonisolated static let app: JSONEncoder = {
-        let e = JSONEncoder()
-        e.dateEncodingStrategy = .secondsSince1970
-        e.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return e
-    }()
-}

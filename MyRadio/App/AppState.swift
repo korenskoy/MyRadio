@@ -43,8 +43,14 @@ final class AppState {
 
     // MARK: - Collections
     var stations: [Station] = []
-    var favorites: [String] = []
+    var favorites: [String] = [] {
+        didSet { favoriteSet = Set(favorites) }
+    }
+    private var favoriteSet: Set<String> = []
     private var favoriteStationData: [String: Station] = [:]
+    /// Snapshots of recently played stations (for History & Restore Last Station
+    /// even when a station isn't in Favorites or Discover).
+    private var playedStationData: [String: Station] = [:]
     var history: [HistoryEntry] = []
     var customStations: [CustomStation] = []
 
@@ -146,6 +152,7 @@ final class AppState {
     /// older write can't land after a newer one and resurrect stale state.
     private var favGen = 0
     private var historyGen = 0
+    private var playedGen = 0
     private var customGen = 0
     private var prefsGen = 0
     /// Coalesces preference writes (e.g. the volume slider firing dozens of
@@ -205,6 +212,26 @@ final class AppState {
         }
     }
 
+    private func savePlayedStationsToDisk() {
+        guard isHydrated else { return }
+        prunePlayedStationData()
+        playedGen += 1
+        let gen = playedGen
+        let snapshot = playedStationData
+        Task { [persistence] in
+            await persistence.savePlayedStations(snapshot, generation: gen)
+        }
+    }
+
+    /// Keeps `playedStationData` bounded to stations referenced by history or
+    /// `lastStationUUID`/`currentStation`.
+    private func prunePlayedStationData() {
+        var needed = Set(history.map(\.stationUUID))
+        if let last = lastStationUUID { needed.insert(last) }
+        if let current = currentStation?.stationuuid { needed.insert(current) }
+        playedStationData = playedStationData.filter { needed.contains($0.key) }
+    }
+
     private func saveCustomStationsToDisk() {
         guard isHydrated else { return }
         customGen += 1
@@ -219,8 +246,11 @@ final class AppState {
     /// SYNCHRONOUSLY. Called from `applicationShouldTerminate` so a long session
     /// isn't lost on quit (the async writers never get a chance to run).
     func flushOnTerminate() {
+        guard isHydrated else { return }
         recordHistoryForCurrentStation()
+        prunePlayedStationData()
         persistence.saveHistorySync(history)
+        persistence.savePlayedStationsSync(playedStationData)
         // Also flush preferences synchronously: the debounced async writer won't
         // run once we return terminateNow, so a last-second volume/tab change
         // would otherwise be dropped.
@@ -233,6 +263,10 @@ final class AppState {
     var applicationSupportURL: URL { persistence.directoryURL }
 
     func resetAllPreferences() {
+        prefsSaveTask?.cancel()
+        prefsSaveTask = nil
+
+        isHydrating = true
         theme = .auto
         accent = .system
         streamPlayer.volume = 0.7
@@ -240,8 +274,21 @@ final class AppState {
         language = .system
         launchAtLogin = false
         restoreLastStation = true
+        resumePlaybackOnLaunch = true
         confirmQuit = true
-        Task { await persistence.resetPreferences() }
+        lastStationUUID = nil
+        isHydrating = false
+
+        UserDefaults.standard.set(theme.rawValue, forKey: "appTheme")
+        UserDefaults.standard.set(accent.rawValue, forKey: "appAccent")
+        applyLanguageOverride()
+        applyLaunchAtLogin()
+
+        prefsGen += 1
+        let gen = prefsGen
+        Task { [persistence] in
+            await persistence.resetPreferences(generation: gen)
+        }
     }
 
     // MARK: - General side-effects
@@ -321,7 +368,7 @@ final class AppState {
     }
 
     func isFavorite(_ station: Station) -> Bool {
-        favorites.contains(station.stationuuid)
+        favoriteSet.contains(station.stationuuid)
     }
 
     // MARK: - Init
@@ -373,6 +420,10 @@ final class AppState {
                 self.debugLog.append(.error, "Preferences load failed (archived, using defaults): \(error.localizedDescription)", source: "app.boot")
             }
             self.isHydrating = false
+            // Keep UserDefaults mirrors aligned with hydrated preferences so the
+            // Settings scene doesn't start with stale defaults.
+            UserDefaults.standard.set(self.theme.rawValue, forKey: "appTheme")
+            UserDefaults.standard.set(self.accent.rawValue, forKey: "appAccent")
 
             // Load collections. On corruption the file is archived and the throw
             // leaves the in-memory state untouched — never overwritten with empty.
@@ -380,6 +431,8 @@ final class AppState {
             catch { self.debugLog.append(.error, "Favorites load failed (archived): \(error.localizedDescription)", source: "app.boot") }
             do { self.favoriteStationData = try await self.persistence.loadFavoriteStations() }
             catch { self.debugLog.append(.error, "Favorite stations load failed (archived): \(error.localizedDescription)", source: "app.boot") }
+            do { self.playedStationData = try await self.persistence.loadPlayedStations() }
+            catch { self.debugLog.append(.error, "Played stations load failed (archived): \(error.localizedDescription)", source: "app.boot") }
             do { self.history = try await self.persistence.loadHistory() }
             catch { self.debugLog.append(.error, "History load failed (archived): \(error.localizedDescription)", source: "app.boot") }
             do { self.customStations = try await self.persistence.loadCustomStations() }
@@ -423,6 +476,8 @@ final class AppState {
         segmentStartTime = Date()
         accumulatedPlayTime = 0
         lastStationUUID = station.stationuuid
+        playedStationData[station.stationuuid] = station
+        savePlayedStationsToDisk()
         persistPreferences()
 
         streamPlayer.play(url: url)
@@ -482,6 +537,7 @@ final class AppState {
         segmentStartTime = nil
         accumulatedPlayTime = 0
         sleepTimer.cancel()
+        persistPreferences()
     }
 
     func toggleFavorite(_ station: Station) {
@@ -698,6 +754,7 @@ final class AppState {
 
     func station(for uuid: String) -> Station? {
         if let s = favoriteStationData[uuid] { return s }
+        if let s = playedStationData[uuid] { return s }
         return allLoadedStations.first { $0.stationuuid == uuid }
     }
 
@@ -706,6 +763,7 @@ final class AppState {
     func clearHistory() {
         history = []
         saveHistoryToDisk()
+        savePlayedStationsToDisk()
     }
 
     private func recordHistoryForCurrentStation() {
