@@ -28,6 +28,7 @@ struct SectionHeader: View {
 struct ToolbarRow<Content: View>: View {
     var subtitle: LocalizedStringKey? = nil
     @ViewBuilder let content: Content
+    @Environment(\.appColors) private var colors
 
     var body: some View {
         HStack(spacing: 8) {
@@ -36,7 +37,7 @@ struct ToolbarRow<Content: View>: View {
                 Spacer()
                 Text(subtitle)
                     .font(Typography.meta)
-                    .foregroundStyle(Color(hex: 0x97948A))
+                    .foregroundStyle(colors.fg3)
             }
         }
         .padding(.bottom, 14)

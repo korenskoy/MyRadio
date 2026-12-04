@@ -364,23 +364,21 @@ private struct TransportView: View {
 private struct PlayButton: View {
     @Environment(AppState.self) private var state
     @Environment(\.appColors) private var colors
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Button {
             state.togglePlayPause()
         } label: {
-            let bgColor = scheme == .dark ? Color(hex: 0xF1EFE8) : colors.fg
-            let fgColor = scheme == .dark ? Color(hex: 0x161614) : colors.bgWindow
             Image(systemName: state.isPlaying ? "stop.fill" : "play.fill")
                 .font(.system(size: 22))
-                .foregroundStyle(fgColor)
+                .foregroundStyle(colors.bgWindow)
                 .frame(width: AppLayout.playButtonSize, height: AppLayout.playButtonSize)
-                .background(bgColor)
+                .background(colors.fg)
                 .clipShape(Circle())
                 .shadow(color: .black.opacity(0.18), radius: 6, x: 0, y: 4)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(state.isPlaying ? String(localized: "Stop") : String(localized: "Play"))
     }
 }
 

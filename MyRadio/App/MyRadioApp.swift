@@ -25,12 +25,14 @@ struct MyRadioApp: App {
         // `Window` (not `WindowGroup`): a single unique window — removes the
         // File ▸ New Window command and keeps the app strictly single-window.
         Window("MyRadio", id: "main") {
-            RootView()
-                .environment(state)
-                .environmentObject(state.updateChecker)
-                .ignoresSafeArea()
-                .environment(\.layoutDirection, Self.preferredLayoutDirection)
-                .onAppear { appDelegate.state = state }
+            RootView(onAttachWindow: { window in
+                appDelegate.attachMainWindow(window)
+            })
+            .environment(state)
+            .environmentObject(state.updateChecker)
+            .ignoresSafeArea()
+            .environment(\.layoutDirection, Self.preferredLayoutDirection)
+            .onAppear { appDelegate.state = state }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: AppLayout.windowWidth, height: AppLayout.windowHeight)
@@ -74,15 +76,22 @@ private struct AppShortcuts: Commands {
             }
             .keyboardShortcut("m", modifiers: [.control, .command])
             Divider()
-            Button("Sleep Timer…") { state.showSleepTimer = true }
-                .keyboardShortcut(".", modifiers: .command)
+            Button("Sleep Timer…") {
+                state.activateMainWindow()
+                state.showSleepTimer = true
+            }
+            .keyboardShortcut("t", modifiers: [.shift, .command])
         }
         CommandGroup(after: .newItem) {
-            Button("Add Custom Station…") { state.showAddStation = true }
-                .keyboardShortcut("n", modifiers: .command)
+            Button("Add Custom Station…") {
+                state.activateMainWindow()
+                state.showAddStation = true
+            }
+            .keyboardShortcut("n", modifiers: .command)
         }
         CommandGroup(after: .textEditing) {
             Button("Find Stations…") {
+                state.activateMainWindow()
                 state.activeTab = .search
                 state.searchFocusRequest = UUID()
             }
@@ -107,7 +116,8 @@ private struct AppShortcuts: Commands {
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private weak var mainWindow: NSWindow?
-    /// Set from the WindowGroup's onAppear so we can consult `confirmQuit`
+    private var resizeObserver: NSObjectProtocol?
+    /// Set from the main window's onAppear so we can consult `confirmQuit`
     /// and the current playback state when the app is about to terminate.
     weak var state: AppState?
 
@@ -116,13 +126,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Single-window app: kill macOS window tabbing so the View menu drops
         // "Show Tab Bar" / "Show All Tabs" (and Merge/Move Tab items).
         NSWindow.allowsAutomaticWindowTabbing = false
+    }
 
-        guard let window = NSApp.windows.first else { return }
+    func attachMainWindow(_ window: NSWindow) {
+        guard mainWindow !== window else { return }
+        if let obs = resizeObserver {
+            NotificationCenter.default.removeObserver(obs)
+            resizeObserver = nil
+        }
         mainWindow = window
         configureMainWindow(window)
         window.delegate = self
         // Give the window one layout pass before we reposition.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self, weak window] in
+            guard let self, let window else { return }
             self.alignTrafficLights(in: window)
         }
     }
@@ -169,13 +186,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.setContentSize(size)
         window.standardWindowButton(.zoomButton)?.isEnabled = false
 
-        // SwiftUI can restore .resizable — strip it every time the window updates.
-        NotificationCenter.default.addObserver(
+        // SwiftUI can restore .resizable — strip it only when actually present.
+        resizeObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.didUpdateNotification,
             object: window,
             queue: .main
         ) { [weak window] _ in
-            window?.styleMask.remove(.resizable)
+            guard let window, window.styleMask.contains(.resizable) else { return }
+            window.styleMask.remove(.resizable)
         }
     }
 

@@ -42,6 +42,21 @@ struct AccentPreset {
     let soft:        Color
     let softDark:    Color
     let fg:          Color
+    private let strongDark: Color
+
+    /// Returns a theme-appropriate preset where `soft` and `strong` maintain
+    /// contrast against light or dark surfaces without views branching on scheme.
+    func resolved(isDark: Bool) -> AccentPreset {
+        guard isDark else { return self }
+        return AccentPreset(
+            accent: accent,
+            strong: strongDark,
+            soft: softDark,
+            softDark: softDark,
+            fg: fg,
+            strongDark: strongDark
+        )
+    }
 }
 
 extension AccentName {
@@ -69,20 +84,21 @@ extension AccentName {
 }
 
 extension AccentPreset {
-    /// Build a 5-component preset from a base RGB triple.
-    /// strong = darken 0.18, soft = pastel light, softDark = deep tint,
-    /// fg = b/w by luminance.
+    /// Build a preset from a base RGB triple.
+    /// strong = darken 0.18 (light mode), strongDark = lighten 0.16 (dark mode),
+    /// soft = pastel light, softDark = deep tint (25%), fg = b/w by luminance.
     /// Threshold 0.7 matches Apple's behavior for system accent buttons:
     /// yellow keeps black text, everything else (purple/red/orange/graphite/etc) gets white.
     static func fromRGB(_ r: Double, _ g: Double, _ b: Double) -> AccentPreset {
-        let accent   = Color(.sRGB, red: r, green: g, blue: b)
-        let strong   = Color(.sRGB, red: max(0, r - 0.18), green: max(0, g - 0.18), blue: max(0, b - 0.18))
-        let soft     = Color(.sRGB, red: min(1, r * 0.12 + 0.88), green: min(1, g * 0.12 + 0.88), blue: min(1, b * 0.12 + 0.88))
-        let softDark = Color(.sRGB, red: r * 0.25, green: g * 0.25, blue: b * 0.25)
-        let lum      = 0.299 * r + 0.587 * g + 0.114 * b
+        let accent     = Color(.sRGB, red: r, green: g, blue: b)
+        let strong     = Color(.sRGB, red: max(0, r - 0.18), green: max(0, g - 0.18), blue: max(0, b - 0.18))
+        let strongDark = Color(.sRGB, red: min(1, r + 0.16), green: min(1, g + 0.16), blue: min(1, b + 0.16))
+        let soft       = Color(.sRGB, red: min(1, r * 0.12 + 0.88), green: min(1, g * 0.12 + 0.88), blue: min(1, b * 0.12 + 0.88))
+        let softDark   = Color(.sRGB, red: r * 0.25, green: g * 0.25, blue: b * 0.25)
+        let lum        = 0.299 * r + 0.587 * g + 0.114 * b
         let fgV: Double = lum > 0.70 ? 0.08 : 0.95
         let fg = Color(.sRGB, red: fgV, green: fgV, blue: fgV)
-        return AccentPreset(accent: accent, strong: strong, soft: soft, softDark: softDark, fg: fg)
+        return AccentPreset(accent: accent, strong: strong, soft: soft, softDark: softDark, fg: fg, strongDark: strongDark)
     }
 
     static func fromHex(_ hex: UInt32) -> AccentPreset {
@@ -136,7 +152,7 @@ struct AppColors {
 
     static func makeLight(accent: AccentName) -> AppColors {
         AppColors(
-            accent:       accent.preset,
+            accent:       accent.preset.resolved(isDark: false),
             bgWindow:     Color(hex: 0xF4F3EF),
             bgPanel:      Color(hex: 0xFFFFFF),
             bgPanel2:     Color(hex: 0xFAF9F5),
@@ -165,7 +181,7 @@ struct AppColors {
 
     static func makeDark(accent: AccentName) -> AppColors {
         AppColors(
-            accent:       accent.preset,
+            accent:       accent.preset.resolved(isDark: true),
             bgWindow:     Color(hex: 0x1C1B19),
             bgPanel:      Color(hex: 0x232220),
             bgPanel2:     Color(hex: 0x1F1E1C),

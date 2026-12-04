@@ -79,7 +79,8 @@ final class AppState {
     var activeDebugTab: DebugTab = .logs
     weak var devToolsNSWindow: NSWindow?
 
-    // MARK: - Mini mode
+    // MARK: - Windows & Mini mode
+    weak var mainWindow: NSWindow?
     var isMiniMode: Bool = false
 
     // MARK: - Appearance
@@ -327,7 +328,19 @@ final class AppState {
             }
         } catch {
             debugLog.append(.warn, "Launch-at-login toggle failed: \(error.localizedDescription)", source: "app.general")
+            // Revert the toggle to match the actual OS registration status.
+            isHydrating = true
+            launchAtLogin = (service.status == .enabled)
+            isHydrating = false
         }
+    }
+
+    func refreshLaunchAtLoginStatus() {
+        let actual = (SMAppService.mainApp.status == .enabled)
+        guard launchAtLogin != actual else { return }
+        isHydrating = true
+        launchAtLogin = actual
+        isHydrating = false
     }
 
     // MARK: - History tracking
@@ -414,7 +427,6 @@ final class AppState {
                     if let theme    = prefs.theme    { self.theme    = theme }
                     if let accent   = prefs.accent   { self.accent   = accent }
                     if let language = prefs.language { self.language = language }
-                    if let launch   = prefs.launchAtLogin      { self.launchAtLogin      = launch }
                     if let restore  = prefs.restoreLastStation { self.restoreLastStation = restore }
                     if let resume   = prefs.resumePlaybackOnLaunch { self.resumePlaybackOnLaunch = resume }
                     if let confirm  = prefs.confirmQuit        { self.confirmQuit        = confirm }
@@ -424,6 +436,9 @@ final class AppState {
             } catch {
                 self.debugLog.append(.error, "Preferences load failed (archived, using defaults): \(error.localizedDescription)", source: "app.boot")
             }
+            // Authoritative OS status beats stale preferences.json if the user
+            // toggled MyRadio in System Settings ▸ Login Items.
+            self.launchAtLogin = (SMAppService.mainApp.status == .enabled)
             self.isHydrating = false
             // Keep UserDefaults mirrors aligned with hydrated preferences so the
             // Settings scene doesn't start with stale defaults.
@@ -543,13 +558,23 @@ final class AppState {
         }
     }
 
+    func activateMainWindow() {
+        if isMiniMode {
+            toggleMiniMode()
+            return
+        }
+        if let mainWindow {
+            mainWindow.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+        }
+    }
+
     func toggleMiniMode() {
         if isMiniMode {
             isMiniMode = false
             MiniWindowManager.shared.close()
-            for window in NSApp.windows where window.contentView != nil && window.frame.width > AppLayout.miniWidth {
-                window.makeKeyAndOrderFront(nil)
-                break
+            if let mainWindow {
+                mainWindow.makeKeyAndOrderFront(nil)
             }
         } else {
             isMiniMode = true
@@ -558,12 +583,7 @@ final class AppState {
                 // A second quick toggle may have exited mini mode already; hiding
                 // the main window now would leave the app with no visible window.
                 guard let self, self.isMiniMode else { return }
-                for window in NSApp.windows where window.contentView != nil && window.isVisible {
-                    if window is NSPanel { continue }
-                    if window.frame.width > AppLayout.miniWidth {
-                        window.orderOut(nil)
-                    }
-                }
+                self.mainWindow?.orderOut(nil)
             }
         }
     }

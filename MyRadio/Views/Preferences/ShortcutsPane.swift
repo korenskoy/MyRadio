@@ -21,7 +21,7 @@ struct ShortcutsPane: View {
         .init(id: "playpause", name: "Play / Pause",         keys: ["⌘", "P"]),
         .init(id: "mini",      name: "Toggle mini player",   keys: ["⌃", "⌘", "M"]),
         .init(id: "search",    name: "Find stations…",       keys: ["⌘", "F"]),
-        .init(id: "sleep",     name: "Sleep timer…",         keys: ["⌘", "."]),
+        .init(id: "sleep",     name: "Sleep timer…",         keys: ["⇧", "⌘", "T"]),
         .init(id: "addst",     name: "Add custom station…",  keys: ["⌘", "N"]),
         .init(id: "devtools",  name: "Toggle DevTools",      keys: ["⌥", "⌘", "I"]),
         .init(id: "prefs",     name: "Open Preferences…",    keys: ["⌘", ","]),
@@ -55,6 +55,7 @@ struct ShortcutsPane: View {
                                 kbd(key)
                             }
                         }
+                        .environment(\.layoutDirection, .leftToRight)
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)

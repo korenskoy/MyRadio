@@ -47,7 +47,7 @@ struct AdvancedPane: View {
                 state.resetAllPreferences()
             }
         } message: {
-            Text("Volume, theme, accent and the active tab will return to defaults. Favorites, history and custom stations are kept.")
+            Text("All preferences will return to defaults. Favorites, history and custom stations are kept.")
         }
     }
 

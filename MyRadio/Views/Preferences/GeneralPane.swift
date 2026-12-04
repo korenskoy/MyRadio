@@ -33,6 +33,7 @@ struct GeneralPane: View {
             .padding(28)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .onAppear { state.refreshLaunchAtLoginStatus() }
     }
 
     // MARK: Language

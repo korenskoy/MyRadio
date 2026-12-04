@@ -51,7 +51,7 @@ struct AboutPane: View {
                 HStack(spacing: 8) {
                     chip("Version \(AppVersion.marketing)")
                     chip("Build \(AppVersion.build)")
-                    chip("macOS 26.4+")
+                    verbatimChip("macOS 26.4+")
                 }
                 .padding(.top, 2)
             }
@@ -61,6 +61,17 @@ struct AboutPane: View {
 
     private func chip(_ key: LocalizedStringKey) -> some View {
         Text(key)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(
+                Capsule().stroke(Color.secondary.opacity(0.25), lineWidth: 1)
+            )
+    }
+
+    private func verbatimChip(_ text: String) -> some View {
+        Text(verbatim: text)
             .font(.system(size: 11, weight: .medium))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 8)
@@ -108,6 +119,7 @@ struct AboutPane: View {
 
     private var statusColor: Color {
         if updateChecker.availableUpdate != nil { return .orange }
+        if updateChecker.lastError != nil       { return .red }
         if updateChecker.lastCheckedAt != nil   { return .green }
         return .secondary
     }
@@ -116,12 +128,16 @@ struct AboutPane: View {
         if let update = updateChecker.availableUpdate {
             return String(localized: "Update available — version \(update.version)")
         }
+        if updateChecker.lastError != nil {
+            return String(localized: "Update check failed")
+        }
         if updateChecker.lastCheckedAt != nil { return String(localized: "You're up to date") }
         return String(localized: "Not checked yet")
     }
 
     private var statusSubtitle: String {
         if updateChecker.isChecking { return String(localized: "Checking GitHub for new releases…") }
+        if let err = updateChecker.lastError { return err }
         let last = UpdateStatusFormatter.lastChecked(at: updateChecker.lastCheckedAt)
         if let next = UpdateStatusFormatter.nextCheck(
             after: updateChecker.lastCheckedAt,
@@ -245,6 +261,7 @@ struct AboutPane: View {
 
     private func groupBox<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 8)
                     .fill(Color.primary.opacity(0.03))

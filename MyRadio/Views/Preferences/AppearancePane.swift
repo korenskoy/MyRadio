@@ -7,7 +7,6 @@
 //
 
 import SwiftUI
-import AppKit
 
 struct AppearancePane: View {
     @Environment(AppState.self) private var state
@@ -100,6 +99,7 @@ struct AppearancePane: View {
 // MARK: - Accent swatch
 
 private struct AccentSwatch: View {
+    @Environment(\.appColors) private var colors
     let name: AccentName
     let isSelected: Bool
     let action: () -> Void
@@ -121,25 +121,27 @@ private struct AccentSwatch: View {
                 if isSelected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.3), radius: 1)
+                        .foregroundStyle(name == .system ? Color.white : name.preset.fg)
+                        .shadow(color: .black.opacity(0.25), radius: 1)
                 }
             }
             .frame(width: 26, height: 26)
             .overlay(
                 Circle()
-                    .stroke(Color.accentColor, lineWidth: isSelected ? 2 : 0)
+                    .stroke(colors.accent.accent, lineWidth: isSelected ? 2 : 0)
                     .padding(-3)
             )
         }
         .buttonStyle(.plain)
         .help(name.displayName)
+        .accessibilityLabel(name.displayName)
     }
 }
 
 // MARK: - Theme card
 
 private struct ThemeCard: View {
+    @Environment(\.appColors) private var colors
     let theme: AppTheme
     let isSelected: Bool
     let action: () -> Void
@@ -159,7 +161,7 @@ private struct ThemeCard: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
-                    .stroke(isSelected ? Color.accentColor : Color.primary.opacity(0.12),
+                    .stroke(isSelected ? colors.accent.accent : Color.primary.opacity(0.12),
                             lineWidth: isSelected ? 2 : 1)
             )
             .contentShape(Rectangle())

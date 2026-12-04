@@ -3,11 +3,11 @@ import RadioBrowserKit
 
 struct MiniModeView: View {
     @Environment(AppState.self) private var state
-    @Environment(\.appColors) private var colors
     @Environment(\.colorScheme) private var colorScheme
 
     private var resolvedColors: AppColors {
-        state.appColors(systemDark: colorScheme == .dark)
+        _ = state.systemColorEpoch
+        return state.appColors(systemDark: colorScheme == .dark)
     }
 
     var body: some View {
@@ -41,6 +41,8 @@ struct MiniModeView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .help(String(localized: "Exit Mini Player"))
+            .accessibilityLabel(String(localized: "Exit Mini Player"))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
@@ -48,6 +50,8 @@ struct MiniModeView: View {
         .background(resolvedColors.bgPanel)
         .clipShape(RoundedRectangle(cornerRadius: AppLayout.rMd))
         .environment(\.appColors, resolvedColors)
+        .tint(resolvedColors.accent.accent)
+        .preferredColorScheme(state.theme.preferredColorScheme)
     }
 
 }
@@ -95,22 +99,20 @@ private struct MiniCoverView: View {
 private struct MiniPlayButton: View {
     @Environment(AppState.self) private var state
     @Environment(\.appColors) private var colors
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Button {
             state.togglePlayPause()
         } label: {
-            let bgColor = scheme == .dark ? Color(hex: 0xF1EFE8) : colors.fg
-            let fgColor = scheme == .dark ? Color(hex: 0x161614) : colors.bgPanel
             Image(systemName: state.isPlaying ? "stop.fill" : "play.fill")
                 .font(.system(size: 13))
-                .foregroundStyle(fgColor)
+                .foregroundStyle(colors.bgPanel)
                 .frame(width: 32, height: 32)
-                .background(bgColor)
+                .background(colors.fg)
                 .clipShape(Circle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(state.isPlaying ? String(localized: "Stop") : String(localized: "Play"))
     }
 }
 
@@ -119,6 +121,7 @@ private struct MiniPlayButton: View {
 final class MiniWindowManager {
     static let shared = MiniWindowManager()
     private var panel: NSPanel?
+    private var savedOrigin: NSPoint?
 
     func show(state: AppState) {
         if let panel {
@@ -150,13 +153,20 @@ final class MiniWindowManager {
         )
         panel.contentView = hostingView
 
-        panel.center()
+        if let origin = savedOrigin {
+            panel.setFrameOrigin(origin)
+        } else {
+            panel.center()
+        }
         panel.makeKeyAndOrderFront(nil)
         self.panel = panel
     }
 
     func close() {
-        panel?.orderOut(nil)
+        if let panel {
+            savedOrigin = panel.frame.origin
+            panel.orderOut(nil)
+        }
         panel = nil
     }
 }

@@ -50,33 +50,35 @@ enum PrefsSection: String, CaseIterable, Identifiable {
 
 struct PreferencesWindow: View {
     @Environment(AppState.self) private var state
+    @Environment(\.colorScheme) private var systemColorScheme
     // @AppStorage observes UserDefaults.didChangeNotification globally — Settings
     // scene gets a cross-scene tick even when it isn't the focused window.
-    // AppState.theme.didSet writes the mirror.
     @AppStorage("appTheme")  private var themeRaw:  String = AppTheme.auto.rawValue
     @AppStorage("appAccent") private var accentRaw: String = AccentName.system.rawValue
 
-    private var theme:  AppTheme   { AppTheme(rawValue: themeRaw)   ?? state.theme  }
-    private var accent: AccentName { AccentName(rawValue: accentRaw) ?? state.accent }
+    private var theme: AppTheme {
+        _ = themeRaw
+        return state.theme
+    }
+    private var accent: AccentName {
+        _ = accentRaw
+        return state.accent
+    }
 
-    /// isDark is resolved synchronously — does NOT depend on @Environment(\.colorScheme),
-    /// which lags one render behind .preferredColorScheme(nil).
     private var isDark: Bool {
+        _ = state.systemColorEpoch
         switch theme {
         case .light: return false
         case .dark:  return true
-        case .auto:
-            return NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        case .auto:  return systemColorScheme == .dark
         }
     }
 
     var body: some View {
         PreferencesContent(isDark: isDark, accent: accent)
-            .id(theme)                                   // structural rebuild on theme change
-            .colorScheme(isDark ? .dark : .light)        // force SwiftUI children (.primary, SF) into our phase
             .frame(minWidth: 720, idealWidth: 760, minHeight: 540, idealHeight: 580)
             .tint(accent.preset.accent)
-            .preferredColorScheme(theme.preferredColorScheme)  // window chrome (title bar, materials)
+            .preferredColorScheme(theme.preferredColorScheme)
     }
 }
 
@@ -93,8 +95,6 @@ private struct PreferencesContent: View {
 
     private var colors: AppColors {
         _ = state.systemColorEpoch
-        // Build palette from injected isDark — guaranteed in lockstep with the
-        // forced .colorScheme above.
         return AppColors.make(theme: isDark ? .dark : .light, accent: accent, systemDark: isDark)
     }
 
@@ -105,7 +105,7 @@ private struct PreferencesContent: View {
                     get: { section },
                     set: { rawSection = $0.rawValue }
                 ),
-                accent: accent.preset.accent
+                accent: colors.accent
             )
             .frame(width: 200)
             .background(
@@ -148,7 +148,7 @@ extension AppTheme {
 
 private struct CustomSidebar: View {
     @Binding var selection: PrefsSection
-    let accent: Color
+    let accent: AccentPreset
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -172,7 +172,7 @@ private struct CustomSidebar: View {
 private struct SidebarRow: View {
     let item: PrefsSection
     let isSelected: Bool
-    let accent: Color
+    let accent: AccentPreset
     let action: () -> Void
 
     var body: some View {
@@ -183,12 +183,12 @@ private struct SidebarRow: View {
                     .font(.system(size: 13.5))
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(isSelected ? Color.white : Color.primary)
+            .foregroundStyle(isSelected ? accent.fg : Color.primary)
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
             .background(
                 RoundedRectangle(cornerRadius: 7)
-                    .fill(isSelected ? accent : Color.clear)
+                    .fill(isSelected ? accent.accent : Color.clear)
             )
             .contentShape(Rectangle())
         }
@@ -199,7 +199,7 @@ private struct SidebarRow: View {
     private var iconTile: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 5)
-                .fill(item.iconGradient(systemAccent: accent))
+                .fill(item.iconGradient(systemAccent: accent.accent))
             RoundedRectangle(cornerRadius: 5)
                 .stroke(Color.white.opacity(0.30), lineWidth: 0.5)
                 .blendMode(.plusLighter)
