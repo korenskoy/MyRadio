@@ -8,7 +8,7 @@ MyRadio — это macOS-приложение (SwiftUI), созданное в X
 
 ## Build / run / test
 
-Только один target — `MyRadio` (macOS app). Схема лежит в `xcuserdata`, в общий доступ не выложена.
+Два target — `MyRadio` (macOS app) и `MyRadioTests` (Swift Testing unit tests). Общая схема `MyRadio` лежит в `MyRadio.xcodeproj/xcshareddata/xcschemes/MyRadio.xcscheme`.
 
 ```bash
 # Build (Debug, native arch)
@@ -21,8 +21,8 @@ open build/Build/Products/Debug/MyRadio.app
 # Чистая сборка
 xcodebuild -project MyRadio.xcodeproj -scheme MyRadio clean build
 
-# Тесты — пока test target не заведён, команда упадёт с "scheme has no test action"
-# xcodebuild -project MyRadio.xcodeproj -scheme MyRadio test
+# Запуск юнит-тестов
+xcodebuild -project MyRadio.xcodeproj -scheme MyRadio -configuration Debug test
 ```
 
 Для разовой проверки одного Swift-файла без полной сборки:
@@ -43,15 +43,15 @@ xcrun -sdk macosx swiftc -parse <path/to/File.swift>
 ### Build configuration
 
 - `SDKROOT = macosx`, `MACOSX_DEPLOYMENT_TARGET = 26.4` — целятся в актуальный macOS, других платформ (iOS/visionOS) у target нет.
-- `SWIFT_VERSION = 5.0`.
-- `GENERATE_INFOPLIST_FILE = YES` — Info.plist не существует как файл, ключи задаются через build settings (`INFOPLIST_KEY_*`). Если потребуется добавить что-то нетривиальное (entitlements, capabilities), используйте либо новые `INFOPLIST_KEY_*`, либо отдельный `Info.plist` + `INFOPLIST_FILE`.
+- `SWIFT_VERSION = 5.0`, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, `SWIFT_APPROACHABLE_CONCURRENCY = YES`.
+- `GENERATE_INFOPLIST_FILE = YES` + `INFOPLIST_FILE = MyRadio/Info.plist` (содержит `NSAppTransportSecurity` для HTTP-радиопотоков) и `MyRadio/MyRadio.entitlements`.
 - `PRODUCT_BUNDLE_IDENTIFIER = ru.korenskoy.MyRadio`, team `UZEE5BVAH9`, `CODE_SIGN_STYLE = Automatic`.
 
 ### Зависимости (SwiftPM)
 
 Один package, подключённый через Xcode (`Package.resolved` лежит в `MyRadio.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/`):
 
-- **RadioBrowserKit** — `https://github.com/PankajGaikar/RadioBrowserKit.git`, pin v0.0.1 (revision `b0f0aced…`). Клиент Radio-Browser API; через него ожидается получение списка станций/поиск/тегов. Документацию смотрите в репозитории пакета — версия 0.0.1, API может быть нестабильным.
+- **RadioBrowserKit** — `https://github.com/PankajGaikar/RadioBrowserKit.git`, pin revision `cc9fbd47…`. Клиент Radio-Browser API для получения станций/поиска/тегов/стран/зеркал.
 
 Резолюция управляется Xcode (Package Manager → Update to Latest Package Versions). Из CLI:
 ```bash
@@ -61,7 +61,7 @@ xcodebuild -resolvePackageDependencies -project MyRadio.xcodeproj
 ## Конвенции
 
 - App entrypoint — `@main struct MyRadioApp: App` в `MyRadio/App/MyRadioApp.swift`.
-- Главное окно — SwiftUI `WindowGroup`. Для воспроизведения аудио на macOS вероятно понадобится `AVFoundation` / `AVPlayer` поверх станций из `RadioBrowserKit`.
+- Главное окно — single-window SwiftUI `Window("MyRadio", id: "main")` + отдельное `Window("DevTools", id: "devtools")` и `Settings`. Воспроизведение аудио идёт через `AVFoundation` / `AVPlayer` в `StreamPlayer.swift`.
 - Ассеты (icons, accent color) — только через `Assets.xcassets`.
 
 ## Локализация
@@ -85,7 +85,7 @@ String Catalog (`MyRadio/Localizable.xcstrings`) управляется **тол
 ```
 
 - Catalog лежит по `MyRadio/Localizable.xcstrings`, подцеплен в target автоматически через `PBXFileSystemSynchronizedRootGroup`.
-- Поддерживаемые языки приложения заданы в `MyRadio/Models/AppLanguage.swift`: `en, ru, de, fr, es, az, fa, ja, zh`. Скрипт не валидирует — можно передать любую BCP-47 локаль, но catalog лучше держать синхронным с пикером в Preferences → General. **Фарси (`fa`) — RTL**: в `AppLanguage.isRTL == true`. SwiftUI автоматически переворачивает layout (`@Environment(\.layoutDirection) == .rightToLeft`), но в коде есть точечные исключения: TitlebarView зажат на `.leftToRight` (трафиклайты macOS всегда слева), и VolumeSlider вручную mirror'ит `.offset(x:)` и `DragGesture`. SF Symbols, обозначающие направление навигации, используют семантические варианты (`chevron.backward`/`.forward`), которые auto-mirror.
+- Поддерживаемые языки приложения заданы в `MyRadio/Models/AppLanguage.swift`: `en, ru, de, fr, es, az, fa, ja, zh`. Скрипт не валидирует — можно передать любую BCP-47 локаль, но catalog лучше держать синхронным с пикером в Preferences → General. **Фарси (`fa`) — RTL** (определяется через `MyRadioApp.preferredLayoutDirection`). SwiftUI автоматически переворачивает layout (`@Environment(\.layoutDirection) == .rightToLeft`), но в коде есть точечные исключения: TitlebarView и keycaps в ShortcutsPane зажаты на `.leftToRight`, а VolumeSlider и TabsBar вручную учитывают RTL. SF Symbols, обозначающие направление навигации, используют семантические варианты (`chevron.backward`/`.forward`), которые auto-mirror.
 - Внутри обёрток — `scripts/_l10n.py`. Для нестандартной мутации расширяйте Python-модуль, не байпасьте через ручной edit.
 - В тестах/одноразовых проверках перенаправляйте каталог через env: `MYRADIO_CATALOG_PATH=/tmp/test.xcstrings ./scripts/add-l10n.sh ...`.
 

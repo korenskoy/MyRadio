@@ -16,10 +16,24 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT"
 
-# ── Auto-increment build number ───────────────────────────────────────────────
+# ── Auto-increment build number (reverted automatically if build fails) ───────
 XCCONFIG="$ROOT/Configuration/Version.xcconfig"
 BUILD=$(grep "^CURRENT_PROJECT_VERSION" "$XCCONFIG" | awk -F'= *' '{print $2}' | xargs)
 NEW_BUILD=$((BUILD + 1))
+BUILD_SUCCEEDED=0
+STAGING=""
+
+cleanup() {
+  if [[ -n "$STAGING" ]]; then
+    rm -rf "$STAGING"
+  fi
+  if [[ "$BUILD_SUCCEEDED" -eq 0 ]]; then
+    sed -i '' "s/^CURRENT_PROJECT_VERSION = .*/CURRENT_PROJECT_VERSION = $BUILD/" "$XCCONFIG"
+    echo "↩ Reverted build number back to $BUILD"
+  fi
+}
+trap cleanup EXIT
+
 sed -i '' "s/^CURRENT_PROJECT_VERSION = .*/CURRENT_PROJECT_VERSION = $NEW_BUILD/" "$XCCONFIG"
 echo "▸ Build number: $BUILD → $NEW_BUILD"
 
@@ -55,7 +69,6 @@ fi
 
 # ── Prepare staging folder ────────────────────────────────────────────────────
 STAGING=$(mktemp -d)
-trap 'rm -rf "$STAGING"' EXIT
 
 cp -R "$APP_PATH" "$STAGING/"
 ln -s /Applications "$STAGING/Applications"
@@ -74,5 +87,6 @@ hdiutil create \
   -fs       HFS+ \
   "$DMG_PATH"
 
+BUILD_SUCCEEDED=1
 SIZE=$(du -sh "$DMG_PATH" | cut -f1)
 echo "✓ $DMG_NAME  ($SIZE)  →  $DIST_DIR/"
