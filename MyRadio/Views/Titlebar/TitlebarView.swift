@@ -43,6 +43,8 @@ struct TitlebarView: View {
                         Text(name)
                             .font(Typography.titlebar)
                             .foregroundStyle(colors.fg2)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
                     }
                 }
 
@@ -84,8 +86,12 @@ private struct DebugToggleButton: View {
             Image(systemName: "ladybug")
                 .font(.system(size: 13, weight: .regular))
                 .foregroundStyle(state.logsVisible ? colors.accent.strong : colors.fg3)
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help(state.logsVisible ? Text("Hide DevTools") : Text("Show DevTools"))
+        .accessibilityLabel(state.logsVisible ? String(localized: "Hide DevTools") : String(localized: "Show DevTools"))
     }
 }
 
@@ -111,11 +117,14 @@ private struct SettingsButton: View {
                             .offset(x: 3, y: -2)
                     }
                 }
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(hasUpdate
               ? Text("Update available — open Preferences")
               : Text("Preferences (⌘,)"))
+        .accessibilityLabel(String(localized: "Open Preferences…"))
     }
 }
 

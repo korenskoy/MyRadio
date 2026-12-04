@@ -18,7 +18,11 @@ struct MapTab: View {
     @State private var requestedRegion: MKCoordinateRegion? = nil
 
     private var geoStations: [Station] {
-        state.mapStations.filter { $0.geoLat != nil && $0.geoLong != nil }
+        state.mapStations.filter {
+            guard let lat = $0.geoLat, let lon = $0.geoLong,
+                  lat.isFinite, lon.isFinite else { return false }
+            return CLLocationCoordinate2DIsValid(CLLocationCoordinate2D(latitude: lat, longitude: lon))
+        }
     }
 
     var body: some View {
@@ -43,6 +47,8 @@ struct MapTab: View {
                 BrowseButton(label: nil, icon: "arrow.clockwise", style: .ghost) {
                     Task { await state.reloadMapStations() }
                 }
+                .help(String(localized: "Reload"))
+                .accessibilityLabel(String(localized: "Reload"))
             }
 
             MapKitView(
@@ -99,12 +105,22 @@ private struct MapKitView: NSViewRepresentable {
         c.parent = self
         c.clusterMode = clusterMode
 
-        // Reload annotations when stations or cluster mode changes
-        let currentIds = Set(mv.annotations.compactMap { ($0 as? StationAnnotation)?.station.stationuuid })
-        let newIds     = Set(stations.map { $0.stationuuid })
-        if currentIds != newIds || clusterChanged {
+        // Lightweight dataset signature avoids building two 10k-element Sets on every selection update.
+        let signature = (stations.count, stations.first?.stationuuid, stations.last?.stationuuid)
+        let stationsChanged = c.lastSignature.0 != signature.0
+            || c.lastSignature.1 != signature.1
+            || c.lastSignature.2 != signature.2
+        if stationsChanged || clusterChanged {
+            c.lastSignature = signature
             mv.removeAnnotations(mv.annotations)
             mv.addAnnotations(stations.map { StationAnnotation($0) })
+        }
+
+        // Sync callout dismissal back to MKMapView so the pin can be re-tapped.
+        if selectedStation == nil && !mv.selectedAnnotations.isEmpty {
+            for annotation in mv.selectedAnnotations {
+                mv.deselectAnnotation(annotation, animated: true)
+            }
         }
 
         // Honour requested region (Show all / external zoom)
@@ -114,6 +130,10 @@ private struct MapKitView: NSViewRepresentable {
         }
     }
 
+    static func dismantleNSView(_ mv: MKMapView, coordinator: Coordinator) {
+        mv.delegate = nil
+    }
+
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     // MARK: Coordinator
@@ -121,6 +141,7 @@ private struct MapKitView: NSViewRepresentable {
     final class Coordinator: NSObject, MKMapViewDelegate {
         var parent: MapKitView
         var clusterMode: Bool
+        var lastSignature: (Int, String?, String?) = (-1, nil, nil)
 
         init(_ parent: MapKitView) {
             self.parent = parent
@@ -136,7 +157,8 @@ private struct MapKitView: NSViewRepresentable {
             guard annotation is StationAnnotation else { return nil }
             let view = mv.dequeueReusableAnnotationView(
                 withIdentifier: StationAnnotationView.reuseID,
-                for: annotation) as! StationAnnotationView
+                for: annotation) as? StationAnnotationView
+                ?? StationAnnotationView(annotation: annotation, reuseIdentifier: StationAnnotationView.reuseID)
             view.clusteringIdentifier = clusterMode ? "station" : nil
             return view
         }
@@ -145,14 +167,18 @@ private struct MapKitView: NSViewRepresentable {
             if let sa = view.annotation as? StationAnnotation {
                 DispatchQueue.main.async { self.parent.selectedStation = sa.station }
             } else if let cluster = view.annotation as? MKClusterAnnotation {
-                mv.deselectAnnotation(view.annotation!, animated: false)
+                mv.deselectAnnotation(cluster, animated: false)
                 mv.showAnnotations(cluster.memberAnnotations, animated: true)
             }
         }
 
         func mapView(_ mv: MKMapView, didDeselect view: MKAnnotationView) {
-            if view.annotation is StationAnnotation {
-                DispatchQueue.main.async { self.parent.selectedStation = nil }
+            if let sa = view.annotation as? StationAnnotation {
+                DispatchQueue.main.async {
+                    if self.parent.selectedStation?.stationuuid == sa.station.stationuuid {
+                        self.parent.selectedStation = nil
+                    }
+                }
             }
         }
     }
@@ -197,7 +223,8 @@ private final class StationAnnotationView: MKAnnotationView {
     override func setSelected(_ selected: Bool, animated: Bool) {
         super.setSelected(selected, animated: animated)
         let size: CGFloat = selected ? 16 : 11
-        frame = CGRect(x: -size/2, y: -size/2, width: size, height: size)
+        let center = CGPoint(x: frame.midX, y: frame.midY)
+        frame = CGRect(x: center.x - size / 2, y: center.y - size / 2, width: size, height: size)
         layer?.cornerRadius = size / 2
         layer?.borderWidth  = selected ? 2 : 1
     }
@@ -256,14 +283,6 @@ private final class ClusterAnnotationView: MKAnnotationView {
     }
 }
 
-// MARK: - Station coordinate helper
-
-private extension Station {
-    var coordinate: CLLocationCoordinate2D {
-        CLLocationCoordinate2D(latitude: geoLat ?? 0, longitude: geoLong ?? 0)
-    }
-}
-
 // MARK: - Callout overlay
 
 private struct StationCallout: View {
@@ -302,7 +321,9 @@ private struct StationCallout: View {
                 Image(systemName: "play.circle.fill")
                     .font(.system(size: 28))
                     .foregroundStyle(colors.accent.accent)
-            }.buttonStyle(.plain)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Play"))
 
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
@@ -311,7 +332,9 @@ private struct StationCallout: View {
                     .frame(width: 24, height: 24)
                     .background(colors.bgHover)
                     .clipShape(Circle())
-            }.buttonStyle(.plain)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Close"))
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
         .background(

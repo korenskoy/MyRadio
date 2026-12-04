@@ -36,8 +36,8 @@ struct BrowsePanel: View {
             }
         }
         .background(colors.bgWindow)
-        .onChange(of: state.activeTab) { _, newTab in
-            Task { await state.loadTabData(for: newTab) }
+        .task(id: state.activeTab) {
+            await state.loadTabData(for: state.activeTab)
         }
     }
 
@@ -57,7 +57,7 @@ struct BrowsePanel: View {
         case .countries:
             CountriesTab()
         case .map:
-            MapTab()
+            EmptyView()
         case .history:
             HistoryTab()
         }

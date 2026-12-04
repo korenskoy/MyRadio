@@ -9,10 +9,18 @@ extension Station {
     }
 
     var tagList: [String] {
-        tags?.split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-        ?? []
+        guard let tags else { return [] }
+        var seen = Set<String>()
+        var result: [String] = []
+        for raw in tags.split(separator: ",") {
+            let trimmed = raw.trimmingCharacters(in: .whitespaces)
+            guard !trimmed.isEmpty else { continue }
+            let key = trimmed.lowercased()
+            if seen.insert(key).inserted {
+                result.append(trimmed)
+            }
+        }
+        return result
     }
 
     var gradientColors: (Color, Color) {
@@ -50,8 +58,13 @@ extension Station {
     }
 
     var countryName: String {
-        guard let code = countrycode, code.count == 2 else { return String(localized: "Custom") }
-        return Locale.current.localizedString(forRegionCode: code) ?? code
+        if let code = countrycode, code.count == 2 {
+            return Locale.current.localizedString(forRegionCode: code) ?? code
+        }
+        if let country, !country.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return country
+        }
+        return String(localized: "Custom")
     }
 }
 

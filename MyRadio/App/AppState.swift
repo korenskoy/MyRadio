@@ -53,6 +53,9 @@ final class AppState {
     /// Snapshots of recently played stations (for History & Restore Last Station
     /// even when a station isn't in Favorites or Discover).
     private var playedStationData: [String: Station] = [:]
+    /// O(1) index of all stations loaded across tabs so `station(for:)` never
+    /// concatenates arrays in SwiftUI view bodies.
+    private var stationIndex: [String: Station] = [:]
     var history: [HistoryEntry] = []
     var customStations: [CustomStation] = []
 
@@ -69,7 +72,9 @@ final class AppState {
     var servers: [StreamingServerMirror] = []
 
     // MARK: - Loading states
-    var isLoadingTab = false
+    private var loadingTabs: Set<TabKind> = []
+    var isLoadingTab: Bool { loadingTabs.contains(activeTab) }
+    var isSearching = false
 
     // MARK: - Country selection
     var selectedCountryCode: String?
@@ -362,24 +367,17 @@ final class AppState {
             .map { HistoryGroup(day: $0.key, items: $0.value.sorted { $0.playedAt > $1.playedAt }) }
     }
 
-    /// Every station currently held in memory across all tab lists. Concatenated
-    /// once (not per-lookup) by callers that need to resolve a UUID.
-    private var allLoadedStations: [Station] {
-        stations + discoverTopVoted + discoverPopular
-            + topVotedStations + popularStations
-            + searchResults + countryStations + mapStations
+    /// Indexes stations into the O(1) lookup dictionary.
+    private func indexStations(_ list: [Station]) {
+        for station in list {
+            stationIndex[station.stationuuid] = station
+        }
     }
 
     var favoriteStations: [Station] {
-        // Resolve through a single lookup table instead of rebuilding (and
-        // re-scanning) the concatenation of all lists for every favorite.
-        var lookup = favoriteStationData
-        if favorites.contains(where: { lookup[$0] == nil }) {
-            for station in allLoadedStations where lookup[station.stationuuid] == nil {
-                lookup[station.stationuuid] = station
-            }
+        favorites.reversed().compactMap { uuid in
+            favoriteStationData[uuid] ?? playedStationData[uuid] ?? stationIndex[uuid]
         }
-        return favorites.reversed().compactMap { lookup[$0] }
     }
 
     func isFavorite(_ station: Station) -> Bool {
@@ -622,35 +620,44 @@ final class AppState {
 
     func loadTabData(for tab: TabKind) async {
         guard let cache else { return }
-        isLoadingTab = true
-        defer { isLoadingTab = false }
+        switch tab {
+        case .favorites, .history, .search:
+            // SearchTab owns search loading via `.task(id: searchQuery)`.
+            return
+        default:
+            break
+        }
+
+        loadingTabs.insert(tab)
+        defer { loadingTabs.remove(tab) }
 
         switch tab {
         case .discover:
             async let top = cache.topVoted(50)
             async let pop = cache.topClicked(50)
-            discoverTopVoted = await top
-            discoverPopular = await pop
+            let topResult = await top
+            let popResult = await pop
+            discoverTopVoted = topResult
+            discoverPopular = popResult
+            indexStations(topResult)
+            indexStations(popResult)
             if stations.isEmpty {
                 stations = discoverTopVoted
             }
 
         case .topVoted:
             if topVotedStations.isEmpty {
-                topVotedStations = await cache.topVoted(200)
+                let res = await cache.topVoted(200)
+                topVotedStations = res
+                indexStations(res)
             }
 
         case .popular:
             if popularStations.isEmpty {
-                popularStations = await cache.topClicked(200)
+                let res = await cache.topClicked(200)
+                popularStations = res
+                indexStations(res)
             }
-
-        case .search:
-            guard !searchQuery.isEmpty else {
-                searchResults = []
-                return
-            }
-            searchResults = await cache.search(name: searchQuery)
 
         case .countries:
             if apiCountries.isEmpty {
@@ -659,12 +666,22 @@ final class AppState {
 
         case .map:
             if mapStations.isEmpty {
-                mapStations = await cache.stationsWithGeo()
+                let res = await cache.stationsWithGeo()
+                mapStations = res
+                indexStations(res)
             }
 
-        case .favorites, .history:
+        case .favorites, .history, .search:
             break
         }
+    }
+
+    func reloadDiscover() async {
+        cache?.invalidateTopVoted()
+        cache?.invalidatePopular()
+        discoverTopVoted = []
+        discoverPopular = []
+        await loadTabData(for: .discover)
     }
 
     func reloadMapStations() async {
@@ -704,22 +721,28 @@ final class AppState {
         // don't paint country A's stations while the user is now on country B.
         guard selectedCountryCode == name else { return }
         countryStations = result
+        indexStations(result)
     }
 
     func performSearch() async {
-        guard let cache else { searchResults = []; return }
-        let query = searchQuery
-        guard !query.isEmpty else {
+        guard let cache else {
             searchResults = []
-            isLoadingTab = false
+            isSearching = false
             return
         }
-        isLoadingTab = true
+        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else {
+            searchResults = []
+            isSearching = false
+            return
+        }
+        isSearching = true
         let results = await cache.search(name: query)
         // Drop a response that arrived after the user kept typing.
-        guard query == searchQuery else { return }
+        guard query == searchQuery.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
         searchResults = results
-        isLoadingTab = false
+        indexStations(results)
+        isSearching = false
     }
 
     // MARK: - Custom stations
@@ -812,9 +835,7 @@ final class AppState {
     // MARK: - Station lookup
 
     func station(for uuid: String) -> Station? {
-        if let s = favoriteStationData[uuid] { return s }
-        if let s = playedStationData[uuid] { return s }
-        return allLoadedStations.first { $0.stationuuid == uuid }
+        favoriteStationData[uuid] ?? playedStationData[uuid] ?? stationIndex[uuid]
     }
 
     // MARK: - History management

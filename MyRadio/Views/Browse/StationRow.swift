@@ -5,12 +5,14 @@ struct StationRow: View {
     let station: Station
     let index: Int
     let isPlaying: Bool
+    let isFavorite: Bool
     var showRank: Bool = false
     var rankNumber: Int = 0
     var showDuration: String? = nil
     var timeLabel: String? = nil
+    let onPlay: () -> Void
+    let onToggleFavorite: () -> Void
 
-    @Environment(AppState.self) private var state
     @Environment(\.appColors) private var colors
     @State private var isHovered = false
 
@@ -20,6 +22,7 @@ struct StationRow: View {
                 if let time = timeLabel {
                     Text(time)
                         .font(.system(size: 10.5, design: .monospaced))
+                        .lineLimit(1)
                 } else if showRank {
                     Text(verbatim: rankNumber.formatted())
                         .font(Typography.mono)
@@ -33,7 +36,7 @@ struct StationRow: View {
                 }
             }
             .foregroundStyle(isPlaying ? colors.accent.strong : colors.fg3)
-            .frame(width: AppLayout.rowNumWidth, alignment: .trailing)
+            .frame(minWidth: timeLabel != nil ? 56 : AppLayout.rowNumWidth, alignment: .trailing)
             .monospacedDigit()
 
             StationArtwork(
@@ -51,11 +54,14 @@ struct StationRow: View {
                     .lineLimit(1)
 
                 HStack(spacing: 8) {
-                    Text(station.countryFlag)
-                        .font(.system(size: 12))
+                    if !station.countryFlag.isEmpty {
+                        Text(station.countryFlag)
+                            .font(.system(size: 12))
+                    }
                     Text(station.countryName)
                         .font(Typography.meta)
                         .foregroundStyle(colors.fg3)
+                        .lineLimit(1)
 
                     Circle()
                         .fill(colors.fg4)
@@ -65,6 +71,7 @@ struct StationRow: View {
                         Text("Played for \(showDuration)")
                             .font(Typography.meta)
                             .foregroundStyle(colors.fg3)
+                            .lineLimit(1)
                     } else {
                         HStack(spacing: 0) {
                             if let codec = station.codecDisplay {
@@ -76,6 +83,7 @@ struct StationRow: View {
                         }
                         .font(.system(size: 10.5, design: .monospaced))
                         .foregroundStyle(colors.fg3)
+                        .lineLimit(1)
                     }
                 }
             }
@@ -87,6 +95,7 @@ struct StationRow: View {
                     Text(tag)
                         .font(.system(size: 10.5, weight: .regular))
                         .foregroundStyle(colors.fg2)
+                        .lineLimit(1)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 1.5)
                         .background(colors.bgPill)
@@ -108,13 +117,16 @@ struct StationRow: View {
 
             // Favorite toggle (visible on hover or when active)
             RowActionButton(
-                icon: state.isFavorite(station) ? "star.fill" : "star",
+                icon: isFavorite ? "star.fill" : "star",
                 size: 13,
-                color: state.isFavorite(station) ? colors.statusWarn : nil
+                color: isFavorite ? colors.statusWarn : nil,
+                accessibilityLabel: isFavorite
+                    ? String(localized: "Remove from favorites")
+                    : String(localized: "Add to favorites")
             ) {
-                state.toggleFavorite(station)
+                onToggleFavorite()
             }
-            .opacity(isHovered || state.isFavorite(station) ? 1 : 0)
+            .opacity(isHovered || isFavorite ? 1 : 0)
         }
         .padding(.vertical, AppLayout.rowPaddingV)
         .padding(.horizontal, AppLayout.rowPaddingH)
@@ -124,7 +136,10 @@ struct StationRow: View {
         )
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
-        .onTapGesture { state.play(station) }
+        .onTapGesture { onPlay() }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { onPlay() }
     }
 }
 
@@ -132,6 +147,7 @@ private struct RowActionButton: View {
     let icon: String
     let size: CGFloat
     var color: Color? = nil
+    var accessibilityLabel: String
     var action: (() -> Void)? = nil
     @Environment(\.appColors) private var colors
     @State private var hovered = false
@@ -151,5 +167,6 @@ private struct RowActionButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
+        .accessibilityLabel(accessibilityLabel)
     }
 }

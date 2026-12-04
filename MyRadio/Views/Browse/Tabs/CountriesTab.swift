@@ -14,24 +14,26 @@ struct CountriesTab: View {
         state.apiCountries.reduce(0) { $0 + $1.stationcount }
     }
 
-    private var sortedCountries: [NamedCount] {
-        let filtered: [NamedCount]
+    private var sortedCountries: [(country: NamedCount, displayName: String)] {
+        let withNames = state.apiCountries.map { (country: $0, displayName: CountryFlag.displayName(for: $0.name)) }
+        let filtered: [(country: NamedCount, displayName: String)]
         if filterText.isEmpty {
-            filtered = state.apiCountries
+            filtered = withNames
         } else {
-            filtered = state.apiCountries.filter {
-                CountryFlag.displayName(for: $0.name).localizedCaseInsensitiveContains(filterText)
-                    || $0.name.localizedCaseInsensitiveContains(filterText)
+            filtered = withNames.filter {
+                $0.displayName.localizedCaseInsensitiveContains(filterText)
+                    || $0.country.name.localizedCaseInsensitiveContains(filterText)
             }
         }
         if sortByName {
             return filtered.sorted {
-                CountryFlag.displayName(for: $0.name)
-                    .localizedCaseInsensitiveCompare(CountryFlag.displayName(for: $1.name)) == .orderedAscending
+                $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending
             }
         }
         return filtered
     }
+
+    private static let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -40,6 +42,10 @@ struct CountriesTab: View {
             } else {
                 countriesList
             }
+        }
+        .onDisappear {
+            countryLoadTask?.cancel()
+            countryLoadTask = nil
         }
     }
 
@@ -79,25 +85,28 @@ struct CountriesTab: View {
             BrowseButton(label: nil, icon: "arrow.clockwise", style: .ghost) {
                 Task { await state.reloadCountries() }
             }
+            .help(String(localized: "Reload"))
+            .accessibilityLabel(String(localized: "Reload"))
         }
 
         if state.apiCountries.isEmpty {
-            ContentUnavailableView("Loading countries…", systemImage: "globe")
+            ContentUnavailableView {
+                Label(state.isLoadingTab ? "Loading countries…" : "Could not load countries", systemImage: "globe")
+            } actions: {
+                if !state.isLoadingTab {
+                    Button("Reload") {
+                        Task { await state.reloadCountries() }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 200)
+        } else if sortedCountries.isEmpty {
+            ContentUnavailableView.search(text: filterText)
                 .frame(maxWidth: .infinity, minHeight: 200)
         } else {
-            let rows = stride(from: 0, to: sortedCountries.count, by: 3).map { i in
-                (0..<3).compactMap { j in i + j < sortedCountries.count ? sortedCountries[i + j] : nil }
-            }
-            VStack(spacing: 8) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                    HStack(spacing: 8) {
-                        ForEach(row) { country in
-                            CountryCard(country: country) { onSelect(country) }
-                        }
-                        ForEach(0..<(3 - row.count), id: \.self) { _ in
-                            Color.clear.frame(maxWidth: .infinity)
-                        }
-                    }
+            LazyVGrid(columns: Self.gridColumns, spacing: 8) {
+                ForEach(sortedCountries, id: \.country.id) { item in
+                    CountryCard(country: item.country) { onSelect(item.country) }
                 }
             }
         }
@@ -118,42 +127,42 @@ struct CountriesTab: View {
 
     @ViewBuilder
     private func countryDetail(_ country: NamedCount) -> some View {
-        ZStack {
-            // Center: flag + name
+        HStack(spacing: 12) {
+            Button {
+                countryLoadTask?.cancel()
+                countryLoadTask = nil
+                isLoadingStations = false
+                selectedCountry = nil
+                state.selectedCountryCode = nil
+                state.countryStations = []
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.backward")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text("Back")
+                        .font(.system(size: 12.5, weight: .medium))
+                }
+                .foregroundStyle(colors.accent.accent)
+            }
+            .buttonStyle(.plain)
+
+            Spacer(minLength: 8)
+
             HStack(spacing: 6) {
                 Text(CountryFlag.emoji(for: country.name))
                     .font(.system(size: 16))
                 Text(CountryFlag.displayName(for: country.name))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(colors.fg)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
 
-            // Left: back button
-            HStack {
-                Button {
-                    selectedCountry = nil
-                    state.selectedCountryCode = nil
-                    state.countryStations = []
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "chevron.backward")
-                            .font(.system(size: 11, weight: .semibold))
-                        Text("Back")
-                            .font(.system(size: 12.5, weight: .medium))
-                    }
-                    .foregroundStyle(colors.accent.accent)
-                }
-                .buttonStyle(.plain)
-                Spacer()
-            }
+            Spacer(minLength: 8)
 
-            // Right: station count
-            HStack {
-                Spacer()
-                Text("\(state.countryStations.count) stations")
-                    .font(Typography.meta)
-                    .foregroundStyle(colors.fg3)
-            }
+            Text("\(state.countryStations.count) stations")
+                .font(Typography.meta)
+                .foregroundStyle(colors.fg3)
         }
         .padding(.bottom, 14)
 

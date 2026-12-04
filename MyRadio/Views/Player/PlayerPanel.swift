@@ -97,10 +97,8 @@ private struct CoverArtView: View {
                 .strokeBorder(.black.opacity(0.08), lineWidth: 0.5)
         )
         .task(id: station?.stationuuid) {
-            guard let station else {
-                artworkImage = nil
-                return
-            }
+            artworkImage = nil
+            guard let station else { return }
             let img = await ArtworkCache.shared.image(
                 for: station.stationuuid,
                 faviconURL: station.favicon
@@ -142,22 +140,26 @@ private struct QualityBadge: View {
 
     var body: some View {
         if let station = state.currentStation {
-            HStack(spacing: 0) {
-                if let codec = station.codecDisplay {
-                    Text(codec)
+            let codec = station.codecDisplay.flatMap { $0.isEmpty ? nil : $0 }
+            let br = station.bitrateFormatted
+            if codec != nil || br != nil {
+                HStack(spacing: 0) {
+                    if let codec {
+                        Text(codec)
+                    }
+                    if let br {
+                        if codec != nil { Text(verbatim: " · ") }
+                        Text(br)
+                    }
                 }
-                if let br = station.bitrateFormatted {
-                    if station.codecDisplay != nil { Text(verbatim: " · ") }
-                    Text(br)
-                }
+                .font(.system(size: 10, weight: .regular, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(.black.opacity(0.35))
+                .background(.ultraThinMaterial.opacity(0.3))
+                .clipShape(RoundedRectangle(cornerRadius: 5))
             }
-            .font(.system(size: 10, weight: .regular, design: .monospaced))
-            .foregroundStyle(.white.opacity(0.85))
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(.black.opacity(0.35))
-            .background(.ultraThinMaterial.opacity(0.3))
-            .clipShape(RoundedRectangle(cornerRadius: 5))
         }
     }
 }
@@ -183,6 +185,9 @@ private struct FavoriteOverlay: View {
                     )
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(state.isFavorite(station)
+                                ? String(localized: "Remove from favorites")
+                                : String(localized: "Add to favorites"))
         }
     }
 }
@@ -214,9 +219,11 @@ private struct StationMetaView: View {
                     .foregroundStyle(colors.fg2)
                 Text(verbatim: "·")
                     .foregroundStyle(colors.fg4)
-                Text(station?.language ?? "—")
+                let langText = station?.language.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? "—"
+                Text(langText)
                     .font(.system(size: 12))
                     .foregroundStyle(colors.fg2)
+                    .lineLimit(1)
                 Text(verbatim: "·")
                     .foregroundStyle(colors.fg4)
                 HStack(spacing: 2) {
@@ -236,6 +243,7 @@ private struct StationMetaView: View {
                     Text(tag)
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(colors.fg2)
+                        .lineLimit(1)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 3)
                         .background(colors.bgPill)
@@ -327,6 +335,9 @@ private struct NowPlayingView: View {
         .onHover { hovered = $0 }
         .pointingHandCursor(active: isClickable)
         .onTapGesture { if isClickable { showSheet = true } }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isClickable ? .isButton : [])
+        .accessibilityAction { if isClickable { showSheet = true } }
         .padding(.top, 18)
         .sheet(isPresented: $showSheet) {
             TrackInfoSheet(
@@ -412,13 +423,14 @@ private struct VolumeSlider: View {
     var body: some View {
         GeometryReader { geo in
             let width = geo.size.width
-            let fillWidth = width * state.volume
+            let knobSize: CGFloat = 12
+            let travel = max(0, width - knobSize)
+            let clampedVol = min(1, max(0, state.volume.isFinite ? state.volume : 0.65))
+            let fillWidth = width * clampedVol
             // `.offset(x:)` ignores layoutDirection; mirror it manually in RTL
-            // so the knob still tracks the visible fill edge (which auto-flips
-            // because the parent ZStack uses .leading alignment).
-            let knobX: CGFloat = layoutDirection == .rightToLeft
-                ? -(fillWidth - 6)
-                : (fillWidth - 6)
+            // so the knob still tracks the visible fill edge inside [0, travel].
+            let knobOffset = travel * clampedVol
+            let knobX: CGFloat = layoutDirection == .rightToLeft ? -knobOffset : knobOffset
 
             ZStack(alignment: .leading) {
                 // Track
@@ -434,7 +446,7 @@ private struct VolumeSlider: View {
                 // Knob
                 Circle()
                     .fill(.white)
-                    .frame(width: 12, height: 12)
+                    .frame(width: knobSize, height: knobSize)
                     .shadow(color: .black.opacity(0.2), radius: 1.5, x: 0, y: 1)
                     .shadow(color: .black.opacity(0.1), radius: 0, x: 0, y: 0)
                     .overlay(
@@ -447,7 +459,9 @@ private struct VolumeSlider: View {
             .highPriorityGesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
+                        guard width > 0 else { return }
                         let normalized = value.location.x / width
+                        guard normalized.isFinite else { return }
                         state.volume = layoutDirection == .rightToLeft
                             ? max(0, min(1, 1 - normalized))
                             : max(0, min(1, normalized))
@@ -455,6 +469,16 @@ private struct VolumeSlider: View {
             )
         }
         .frame(height: 12)
+        .accessibilityElement()
+        .accessibilityLabel(String(localized: "Volume"))
+        .accessibilityValue("\(Int((state.volume * 100).rounded()))%")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: state.volume = min(1, state.volume + 0.05)
+            case .decrement: state.volume = max(0, state.volume - 0.05)
+            @unknown default: break
+            }
+        }
     }
 }
 
@@ -480,7 +504,14 @@ private struct UtilityBar: View {
                 )
                 UtilButton(icon: "arrow.down.right.and.arrow.up.left", label: String(localized: "Mini"), isActive: false, action: state.toggleMiniMode)
 
-                let homepage = state.currentStation?.homepage.flatMap { $0.isEmpty ? nil : URL(string: $0) }
+                let homepage: URL? = state.currentStation?.homepage.flatMap { raw in
+                    guard !raw.isEmpty,
+                          let url = URL(string: raw),
+                          let scheme = url.scheme?.lowercased(),
+                          scheme == "http" || scheme == "https",
+                          !(url.host?.isEmpty ?? true) else { return nil }
+                    return url
+                }
                 UtilButton(icon: "safari", label: nil, isActive: false,
                            dimmed: homepage == nil, title: String(localized: "Open station website")) {
                     if let url = homepage { NSWorkspace.shared.open(url) }
@@ -500,16 +531,14 @@ private struct UtilButton: View {
     let icon: String
     let label: String?
     let isActive: Bool
-    var unavailable: Bool = false
     var dimmed: Bool = false
     var title: String? = nil
     var action: (() -> Void)?
     @Environment(\.appColors) private var colors
-    @State private var hovered = false
 
     var body: some View {
         Button {
-            guard !unavailable && !dimmed else { return }
+            guard !dimmed else { return }
             action?()
         } label: {
             HStack(spacing: 6) {
@@ -538,13 +567,8 @@ private struct UtilButton: View {
             )
         }
         .buttonStyle(.plain)
+        .disabled(dimmed)
         .help(title ?? "")
-        .onHover { isHovered in
-            hovered = isHovered
-            if unavailable {
-                if isHovered { NSCursor.operationNotAllowed.push() }
-                else { NSCursor.pop() }
-            }
-        }
+        .accessibilityLabel(label ?? title ?? icon)
     }
 }

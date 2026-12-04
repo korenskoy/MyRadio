@@ -40,11 +40,27 @@ struct RankedTab: View {
                         }
                     }
                 }
+                .help(String(localized: "Reload"))
+                .accessibilityLabel(String(localized: "Reload"))
             }
 
             if data.isEmpty {
-                ContentUnavailableView("Loading…", systemImage: "chart.line.uptrend.xyaxis")
-                    .frame(maxWidth: .infinity, minHeight: 200)
+                ContentUnavailableView {
+                    Label(state.isLoadingTab ? "Loading…" : "Could not load stations",
+                          systemImage: "chart.line.uptrend.xyaxis")
+                } actions: {
+                    if !state.isLoadingTab {
+                        Button("Reload") {
+                            Task {
+                                switch sortBy {
+                                case .votes:  await state.reloadTopVoted()
+                                case .clicks: await state.reloadPopular()
+                                }
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 200)
             } else {
                 StationListSection(stations: data, showRank: true)
             }

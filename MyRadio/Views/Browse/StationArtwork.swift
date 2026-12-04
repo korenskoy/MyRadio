@@ -36,6 +36,7 @@ struct StationArtwork: View {
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .task(id: station.stationuuid) {
+            image = nil
             let img = await ArtworkCache.shared.image(
                 for: station.stationuuid,
                 faviconURL: station.favicon

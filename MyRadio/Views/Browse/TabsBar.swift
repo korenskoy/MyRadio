@@ -4,10 +4,12 @@ import AppKit
 struct TabsBar: View {
     @Environment(AppState.self) private var state
     @Environment(\.appColors) private var colors
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var scrollPosition = ScrollPosition(edge: .leading)
     @State private var metrics = ScrollMetrics()
     @State private var liveOffsetX: CGFloat = 0          // synced mirror of the live offset
     @State private var barFrame: CGRect = .zero          // SwiftUI global (window) coords
+    @State private var hostWindow: NSWindow?
     @State private var wheelMonitor: Any?
 
     private let tabs = TabKind.allCases
@@ -23,6 +25,7 @@ struct TabsBar: View {
             .padding(.horizontal, edgeInset)
         }
         .scrollPosition($scrollPosition)
+        .background(WindowObserverView { hostWindow = $0 })
         // Track offset/content/container width so the chevrons only appear when
         // the bar actually overflows and there's room to scroll that direction.
         .onScrollGeometryChange(for: ScrollMetrics.self) { geo in
@@ -35,13 +38,13 @@ struct TabsBar: View {
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { barFrame = $0 }
         .overlay(alignment: .leading) {
-            if metrics.overflowing && !atStart {
-                chevron("chevron.backward") { page(-1) }
+            if metrics.overflowing && !atLeadingEdge {
+                chevron("chevron.backward", label: String(localized: "Scroll tabs backward")) { pageLeading() }
             }
         }
         .overlay(alignment: .trailing) {
-            if metrics.overflowing && !atEnd {
-                chevron("chevron.forward") { page(1) }
+            if metrics.overflowing && !atTrailingEdge {
+                chevron("chevron.forward", label: String(localized: "Scroll tabs forward")) { pageTrailing() }
             }
         }
         .overlay(alignment: .bottom) {
@@ -55,13 +58,24 @@ struct TabsBar: View {
         }
     }
 
-    // Hidden once the first/last tab is fully visible. Tolerance == the bar's
-    // leading inset, so a few px of residual offset left after a manual scroll
-    // don't keep a chevron stuck, while a genuinely clipped edge tab still shows it.
-    private var atStart: Bool { metrics.offsetX <= edgeInset + 0.5 }
-    private var atEnd: Bool { metrics.offsetX >= metrics.maxOffsetX - edgeInset - 0.5 }
+    // In LTR: offset 0 is leading, maxOffsetX is trailing.
+    // In RTL: SwiftUI's horizontal ScrollView keeps physical x-origin on the left,
+    // so maxOffsetX is logical leading (start) and 0 is logical trailing (end).
+    private var isRTL: Bool { layoutDirection == .rightToLeft }
+    private var atMinX: Bool { metrics.offsetX <= edgeInset + 0.5 }
+    private var atMaxX: Bool { metrics.offsetX >= metrics.maxOffsetX - edgeInset - 0.5 }
+    private var atLeadingEdge: Bool { isRTL ? atMaxX : atMinX }
+    private var atTrailingEdge: Bool { isRTL ? atMinX : atMaxX }
 
-    /// Scrolls roughly a page in `dir` (-1 = toward start, +1 = toward end).
+    private func pageLeading() {
+        page(isRTL ? 1 : -1)
+    }
+
+    private func pageTrailing() {
+        page(isRTL ? -1 : 1)
+    }
+
+    /// Scrolls roughly a page along the physical X axis (`-1` = left, `+1` = right).
     private func page(_ dir: Int) {
         let amount = max(metrics.containerW * 0.7, 120)
         let target = min(max(0, metrics.offsetX + CGFloat(dir) * amount), metrics.maxOffsetX)
@@ -80,22 +94,24 @@ struct TabsBar: View {
             guard !event.hasPreciseScrollingDeltas,     // legacy mouse wheel only
                   metrics.overflowing,
                   let window = event.window,
+                  let host = hostWindow,
+                  window === host,
+                  window.isKeyWindow,
                   let contentH = window.contentView?.bounds.height else { return event }
             // locationInWindow is bottom-left origin; SwiftUI global is top-left.
             let p = CGPoint(x: event.locationInWindow.x, y: contentH - event.locationInWindow.y)
             guard barFrame.contains(p) else { return event }
             let delta = event.scrollingDeltaY
             guard delta != 0 else { return event }
-            // ponytail: wheel deltas come in "line" units; ×8 ≈ one notch ≈ a tab.
-            // Tune this factor if scrolling feels too fast/slow.
-            let target = min(max(0, liveOffsetX - delta * 8), metrics.maxOffsetX)
+            let sign: CGFloat = isRTL ? 1 : -1
+            let target = min(max(0, liveOffsetX + sign * delta * 8), metrics.maxOffsetX)
             liveOffsetX = target
             scrollPosition.scrollTo(x: target)
             return nil   // consume so the list underneath doesn't also scroll
         }
     }
 
-    private func chevron(_ symbol: String, _ action: @escaping () -> Void) -> some View {
+    private func chevron(_ symbol: String, label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 11, weight: .semibold))
@@ -105,6 +121,7 @@ struct TabsBar: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(label)
         // Opaque backing OUTSIDE the button label: the .plain press effect dims
         // the label (incl. any background inside it), which would let the tab
         // underneath bleed through. Keeping it here stays solid while pressed.

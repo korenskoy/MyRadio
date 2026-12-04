@@ -10,7 +10,7 @@ struct StationListSection: View {
     @Environment(AppState.self) private var state
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        LazyVStack(alignment: .leading, spacing: 0) {
             if let title {
                 SectionHeader(title: title, subtitle: subtitle)
             }
@@ -20,8 +20,11 @@ struct StationListSection: View {
                     station: station,
                     index: idx,
                     isPlaying: state.currentStation?.stationuuid == station.stationuuid,
+                    isFavorite: state.isFavorite(station),
                     showRank: showRank,
-                    rankNumber: idx + 1
+                    rankNumber: idx + 1,
+                    onPlay: { state.play(station) },
+                    onToggleFavorite: { state.toggleFavorite(station) }
                 )
 
                 if idx < stations.count - 1 {

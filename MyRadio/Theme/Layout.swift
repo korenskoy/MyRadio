@@ -5,7 +5,7 @@ enum AppLayout {
     static let windowWidth:    CGFloat = 1280
     static let titlebarHeight: CGFloat = 38
     static let contentHeight:  CGFloat = 708
-    static let windowHeight:   CGFloat = titlebarHeight + contentHeight  // 798
+    static let windowHeight:   CGFloat = titlebarHeight + contentHeight  // 746
 
     // Panels
     static let playerWidth:    CGFloat = 420

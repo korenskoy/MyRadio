@@ -33,37 +33,68 @@ struct HistoryTab: View {
                 .disabled(state.history.isEmpty)
             }
 
-            ForEach(visibleGroups) { group in
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Text(group.dayLabel)
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(colors.fg3)
-                            .textCase(.uppercase)
-                            .tracking(0.5)
+            if visibleGroups.isEmpty {
+                ContentUnavailableView("No listening history yet", systemImage: "clock")
+                    .frame(maxWidth: .infinity, minHeight: 200)
+            } else {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(visibleGroups) { group in
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack {
+                                Text(group.dayLabel)
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(colors.fg3)
+                                    .textCase(.uppercase)
+                                    .tracking(0.5)
 
-                        Spacer()
+                                Spacer()
 
-                        Text("\(group.items.count) sessions")
-                            .font(Typography.meta)
-                            .foregroundStyle(colors.fg3)
-                    }
-                    .padding(.top, 4)
-                    .padding(.bottom, 10)
+                                Text("\(group.items.count) sessions")
+                                    .font(Typography.meta)
+                                    .foregroundStyle(colors.fg3)
+                            }
+                            .padding(.top, 4)
+                            .padding(.bottom, 10)
 
-                    ForEach(group.items) { entry in
-                        if let station = state.station(for: entry.stationUUID) {
-                            StationRow(
-                                station: station,
-                                index: 0,
-                                isPlaying: state.currentStation?.stationuuid == station.stationuuid,
-                                showDuration: entry.durationFormatted,
-                                timeLabel: entry.timeFormatted
-                            )
+                            ForEach(group.items) { entry in
+                                if let station = state.station(for: entry.stationUUID) {
+                                    StationRow(
+                                        station: station,
+                                        index: 0,
+                                        isPlaying: state.currentStation?.stationuuid == station.stationuuid,
+                                        isFavorite: state.isFavorite(station),
+                                        showDuration: entry.durationFormatted,
+                                        timeLabel: entry.timeFormatted,
+                                        onPlay: { state.play(station) },
+                                        onToggleFavorite: { state.toggleFavorite(station) }
+                                    )
+                                } else {
+                                    // Fallback row for legacy entries without a saved station snapshot
+                                    HStack(spacing: AppLayout.rowGap) {
+                                        Text(entry.timeFormatted)
+                                            .font(.system(size: 10.5, design: .monospaced))
+                                            .foregroundStyle(colors.fg3)
+                                            .frame(minWidth: 56, alignment: .trailing)
+                                            .monospacedDigit()
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(entry.stationName)
+                                                .font(.system(size: 13, weight: .medium))
+                                                .foregroundStyle(colors.fg2)
+                                                .lineLimit(1)
+                                            Text("Played for \(entry.durationFormatted)")
+                                                .font(Typography.meta)
+                                                .foregroundStyle(colors.fg3)
+                                        }
+                                        Spacer()
+                                    }
+                                    .padding(.vertical, AppLayout.rowPaddingV)
+                                    .padding(.horizontal, AppLayout.rowPaddingH)
+                                }
+                            }
                         }
+                        .padding(.bottom, 20)
                     }
                 }
-                .padding(.bottom, 20)
             }
         }
         .confirmationDialog(
