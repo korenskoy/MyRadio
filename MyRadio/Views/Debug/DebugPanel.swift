@@ -28,7 +28,7 @@ struct DebugPanel: View {
                 Circle()
                     .fill(colors.statusOk)
                     .frame(width: 6, height: 6)
-                Text("DEVTOOLS")
+                Text(verbatim: "DEVTOOLS")
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .foregroundStyle(colors.fgDebug)
             }
@@ -75,19 +75,26 @@ struct DebugPanel: View {
 
     private var debugActions: some View {
         HStack(spacing: 2) {
-            debugActionButton("line.3.horizontal.decrease",
-                              active: state.debugLog.logsNewestFirst) {
-                state.debugLog.logsNewestFirst.toggle()
-            }
-            debugActionButton("doc.on.doc") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(state.debugLog.asText(), forType: .string)
-            }
-            debugActionButton("arrow.down.doc") {
-                saveLogsToFile()
-            }
-            debugActionButton("trash") {
-                state.debugLog.clear()
+            if state.activeDebugTab == .logs {
+                debugActionButton("line.3.horizontal.decrease",
+                                  tooltip: state.debugLog.logsNewestFirst ? "Newest first" : "Oldest first",
+                                  active: state.debugLog.logsNewestFirst) {
+                    state.debugLog.logsNewestFirst.toggle()
+                }
+                debugActionButton("doc.on.doc", tooltip: "Copy logs") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(state.debugLog.asText(), forType: .string)
+                }
+                debugActionButton("arrow.down.doc", tooltip: "Save logs…") {
+                    saveLogsToFile()
+                }
+                debugActionButton("trash", tooltip: "Clear logs") {
+                    state.debugLog.clear()
+                }
+            } else if state.activeDebugTab == .network {
+                debugActionButton("trash", tooltip: "Clear network log") {
+                    NetworkActivityLog.shared.clear()
+                }
             }
         }
     }
@@ -111,7 +118,7 @@ struct DebugPanel: View {
         }
     }
 
-    private func debugActionButton(_ systemName: String, active: Bool = false, action: @escaping () -> Void = {}) -> some View {
+    private func debugActionButton(_ systemName: String, tooltip: String, active: Bool = false, action: @escaping () -> Void = {}) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: 10, weight: .medium))
@@ -120,6 +127,8 @@ struct DebugPanel: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help(tooltip)
+        .accessibilityLabel(tooltip)
         .pointingHandCursor()
     }
 
@@ -154,14 +163,14 @@ private struct DebugTabButton: View {
                     .tracking(0.3)
 
                 if let badge {
-                    Text("\(badge)")
+                    Text(verbatim: "\(badge)")
                         .font(.system(size: 8.5, weight: .bold, design: .monospaced))
-                        .foregroundStyle(isActive ? colors.accent.fg : colors.fgDebug2)
+                        .foregroundStyle(isActive ? colors.accent.accent : colors.fgDebug2)
                         .padding(.horizontal, 4)
                         .padding(.vertical, 1)
                         .background(
                             isActive
-                                ? colors.accent.accent.opacity(0.25)
+                                ? colors.accent.accent.opacity(0.22)
                                 : colors.fgDebug2.opacity(0.15),
                             in: Capsule()
                         )
@@ -227,7 +236,7 @@ private struct LogsTabView: View {
 
             ZStack(alignment: .leading) {
                 if searchText.isEmpty {
-                    Text("filter logs… ↵")
+                    Text(verbatim: "filter logs…")
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(colors.fgDebug2)
                         .padding(.leading, 8)
@@ -250,7 +259,7 @@ private struct LogsTabView: View {
                 autoScroll.toggle()
             } label: {
                 HStack(spacing: 3) {
-                    Text("auto-scroll")
+                    Text(verbatim: "auto-scroll")
                         .font(.system(size: 9, weight: .medium, design: .monospaced))
                     Circle()
                         .fill(autoScroll ? colors.statusOk : colors.fgDebug2.opacity(0.4))
@@ -275,12 +284,12 @@ private struct LogsTabView: View {
     }
 
     private var filteredLogs: [LogEntry] {
+        let q = searchText
         let base = state.debugLog.entries.filter { entry in
             if let filter = levelFilter, entry.level != filter { return false }
-            if !searchText.isEmpty {
-                let q = searchText.lowercased()
-                return entry.message.lowercased().contains(q)
-                    || entry.source.lowercased().contains(q)
+            if !q.isEmpty {
+                return entry.message.localizedCaseInsensitiveContains(q)
+                    || entry.source.localizedCaseInsensitiveContains(q)
             }
             return true
         }
@@ -288,24 +297,24 @@ private struct LogsTabView: View {
     }
 
     private var logList: some View {
-        ScrollViewReader { proxy in
+        let logs = filteredLogs
+        let newestID = state.debugLog.logsNewestFirst ? logs.first?.id : logs.last?.id
+        return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(filteredLogs) { entry in
+                    ForEach(logs) { entry in
                         logRow(entry).id(entry.id)
                     }
                 }
             }
-            .onChange(of: filteredLogs.count) { _, _ in scrollToNewest(proxy) }
-            .onChange(of: autoScroll) { _, _ in scrollToNewest(proxy) }
+            .onChange(of: newestID) { _, id in scrollToNewest(proxy, targetID: id) }
+            .onChange(of: state.debugLog.logsNewestFirst) { _, _ in scrollToNewest(proxy, targetID: newestID) }
+            .onChange(of: autoScroll) { _, _ in scrollToNewest(proxy, targetID: newestID) }
         }
     }
 
-    private func scrollToNewest(_ proxy: ScrollViewProxy) {
-        guard autoScroll else { return }
-        // Newest entry is first when sorted newest-first, otherwise last.
-        let newest = state.debugLog.logsNewestFirst ? filteredLogs.first : filteredLogs.last
-        guard let id = newest?.id else { return }
+    private func scrollToNewest(_ proxy: ScrollViewProxy, targetID: UUID?) {
+        guard autoScroll, let id = targetID else { return }
         withAnimation(.easeOut(duration: 0.12)) {
             proxy.scrollTo(id, anchor: state.debugLog.logsNewestFirst ? .top : .bottom)
         }
@@ -348,13 +357,14 @@ private struct LogsTabView: View {
     }
 
     private func levelBadge(_ level: LogEntry.Level) -> some View {
-        Text(level.rawValue.uppercased())
+        let c = levelColor(level)
+        return Text(verbatim: level.rawValue.uppercased())
             .font(.system(size: 9.5, weight: .bold, design: .monospaced))
             .tracking(0.4)
-            .foregroundStyle(levelFg(level))
+            .foregroundStyle(c)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 2)
-            .background(levelColor(level).opacity(0.18), in: RoundedRectangle(cornerRadius: 3))
+            .background(c.opacity(0.18), in: RoundedRectangle(cornerRadius: 3))
     }
 
     private func levelColor(_ level: LogEntry.Level) -> Color {
@@ -365,18 +375,9 @@ private struct LogsTabView: View {
         case .debug: return colors.fgDebug2
         }
     }
-
-    private func levelFg(_ level: LogEntry.Level) -> Color {
-        switch level {
-        case .info:  return colors.statusInfo
-        case .warn:  return colors.statusWarn
-        case .error: return colors.statusErr
-        case .debug: return colors.fgDebug2
-        }
-    }
 }
 
-// MARK: - Network tab (mock for now)
+// MARK: - Network tab
 
 private struct NetworkTabView: View {
     @Environment(\.appColors) private var colors
@@ -465,19 +466,20 @@ private struct NetworkTabView: View {
             statusBadge(rec.status)
                 .frame(width: 60, alignment: .leading)
 
-            Text(rec.url)
+            Text(verbatim: rec.url)
                 .font(Typography.debugLog)
                 .foregroundStyle(colors.fgDebug)
                 .lineLimit(1)
                 .truncationMode(.middle)
+                .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Text("\(rec.ms)ms")
+            Text(verbatim: "\(rec.ms)ms")
                 .font(.system(size: 10.5, design: .monospaced))
                 .foregroundStyle(rec.ms > 1000 ? colors.statusWarn : colors.fgDebug2)
                 .frame(width: 70, alignment: .trailing)
 
-            Text(Self.sizeString(rec.bytes))
+            Text(verbatim: Self.sizeString(rec.bytes))
                 .font(.system(size: 10.5, design: .monospaced))
                 .foregroundStyle(colors.fgDebug2)
                 .frame(width: 60, alignment: .trailing)
@@ -490,7 +492,7 @@ private struct NetworkTabView: View {
     }
 
     private func statusBadge(_ status: Int) -> some View {
-        Text("\(status)")
+        Text(verbatim: status == 0 ? "ERR" : "\(status)")
             .font(.system(size: 10.5, weight: .medium, design: .monospaced))
             .foregroundStyle(statusColor(status))
     }
@@ -521,7 +523,7 @@ private struct StreamTabView: View {
             LazyVGrid(columns: columns, spacing: 12) {
                 statCard(title: "Bitrate", value: player.currentBitrate > 0 ? String(format: "%.0f", player.currentBitrate) : (station?.bitrateFormatted ?? "—"), unit: player.currentBitrate > 0 ? "kbps" : nil)
                 statCard(title: "Codec", value: station?.codec?.uppercased() ?? "—")
-                meterCard(title: "Buffer", value: String(format: "%.1f", player.bufferHealth), unit: "s", fill: min(1, player.bufferHealth / 10), color: colors.accent.accent)
+                meterCard(title: "Buffer", value: String(format: "%.1f", player.bufferHealth), unit: "s", fill: max(0, min(1, player.bufferHealth / 10)), color: colors.accent.accent)
                 statCard(title: "Latency", value: player.latency > 0 ? String(format: "%.1f", player.latency) : "—", unit: "s")
                 statCard(title: "Reconnects", value: "\(player.reconnectCount)", unit: nil)
                 statCard(title: "Data", value: formatBytes(player.dataReceived), unit: nil)
@@ -539,11 +541,11 @@ private struct StreamTabView: View {
         let meta = state.streamPlayer.icyMetadata
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                Text("ICY metadata")
+                Text(verbatim: "ICY metadata")
                     .foregroundStyle(colors.fgDebug)
-                Text("·")
+                Text(verbatim: "·")
                     .foregroundStyle(colors.fgDebug2)
-                Text(meta.isEmpty ? "No stream active" : "\(meta.count) fields")
+                Text(verbatim: meta.isEmpty ? "No stream active" : "\(meta.count) fields")
                     .foregroundStyle(colors.fgDebug2)
             }
             .font(.system(size: 10, weight: .medium, design: .monospaced))
@@ -553,22 +555,23 @@ private struct StreamTabView: View {
             Divider().overlay(colors.borderDebug)
 
             if meta.isEmpty {
-                Text("Start playing a station to see ICY metadata")
+                Text(verbatim: "Start playing a station to see ICY metadata")
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(colors.fgDebug2)
                     .frame(maxWidth: .infinity, minHeight: 80)
             } else {
                 ForEach(meta.sorted(by: { $0.key < $1.key }), id: \.key) { key, value in
                     HStack(spacing: 0) {
-                        Text(key)
+                        Text(verbatim: key)
                             .font(.system(size: 10.5, weight: .medium, design: .monospaced))
                             .foregroundStyle(colors.statusInfo)
                             .frame(width: 140, alignment: .leading)
 
-                        Text(value)
+                        Text(verbatim: value)
                             .font(.system(size: 10.5, design: .monospaced))
                             .foregroundStyle(colors.fgDebug)
                             .lineLimit(1)
+                            .textSelection(.enabled)
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 4)
@@ -662,11 +665,12 @@ private struct StreamTabView: View {
                 .tracking(0.3)
                 .foregroundStyle(colors.fgDebug2)
 
-            Text(url)
+            Text(verbatim: url)
                 .font(.system(size: 10.5, design: .monospaced))
                 .foregroundStyle(colors.accent.accent)
                 .lineLimit(1)
                 .truncationMode(.middle)
+                .textSelection(.enabled)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
@@ -679,25 +683,26 @@ private struct StreamTabView: View {
 private struct ServersTabView: View {
     @Environment(AppState.self) private var state
     @Environment(\.appColors) private var colors
+    @State private var isLoading = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
-                    Text("Active server pool")
+                    Text(verbatim: "Active server pool")
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundStyle(colors.fgDebug)
 
                     Spacer()
 
                     HStack(spacing: 4) {
-                        Text("DNS:")
+                        Text(verbatim: "DNS:")
                             .foregroundStyle(colors.fgDebug2)
-                        Text("all.api.radio-browser.info")
+                        Text(verbatim: "all.api.radio-browser.info")
                             .foregroundStyle(colors.fgDebug)
-                        Text("·")
+                        Text(verbatim: "·")
                             .foregroundStyle(colors.fgDebug2)
-                        Text("resolved \(state.servers.count) hosts")
+                        Text(verbatim: "resolved \(state.servers.count) hosts")
                             .foregroundStyle(colors.fgDebug2)
                     }
                     .font(.system(size: 10, design: .monospaced))
@@ -706,10 +711,20 @@ private struct ServersTabView: View {
                 .padding(.top, 12)
 
                 if state.servers.isEmpty {
-                    Text(verbatim: "Loading mirrors…")
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(colors.fgDebug2)
-                        .frame(maxWidth: .infinity, minHeight: 100)
+                    VStack(spacing: 8) {
+                        Text(verbatim: isLoading ? "Loading mirrors…" : "No mirrors available")
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(colors.fgDebug2)
+                        if !isLoading {
+                            Button(action: reload) {
+                                Text(verbatim: "Retry")
+                                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                                    .foregroundStyle(colors.accent.accent)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 100)
                 } else {
                     VStack(spacing: 0) {
                         ForEach(state.servers) { server in
@@ -720,7 +735,17 @@ private struct ServersTabView: View {
             }
             .padding(.bottom, 12)
         }
-        .task { await state.loadServers() }
+        .task { await load() }
+    }
+
+    private func reload() {
+        Task { await load() }
+    }
+
+    private func load() async {
+        isLoading = true
+        await state.loadServers()
+        isLoading = false
     }
 
     private func serverRow(_ server: StreamingServerMirror) -> some View {
@@ -739,8 +764,8 @@ private struct ServersTabView: View {
                         Text(ip).foregroundStyle(colors.fgDebug2)
                     }
                     if let location = server.location, !location.isEmpty {
-                        Text("·").foregroundStyle(colors.fgDebug2)
-                        Text(location).foregroundStyle(colors.fgDebug2)
+                        Text(verbatim: "·").foregroundStyle(colors.fgDebug2)
+                        Text(verbatim: location).foregroundStyle(colors.fgDebug2)
                     }
                 }
                 .font(.system(size: 9.5, design: .monospaced))

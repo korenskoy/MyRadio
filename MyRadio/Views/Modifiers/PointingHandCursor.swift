@@ -1,32 +1,47 @@
 import SwiftUI
 import AppKit
 
-/// Pushes the pointing-hand cursor while hovering (and `active`), and reliably
-/// pops it again — including when `active` flips to false mid-hover or the view
-/// disappears while still hovered. A bare `onHover { push() } else { pop() }`
-/// leaks a pushed cursor in both those cases, leaving the hand stuck.
+/// Uses AppKit's native `resetCursorRects()` instead of the global `NSCursor`
+/// push/pop stack, avoiding stuck cursors across nested hover regions, rapid
+/// pointer transitions, or modal panels (`NSSavePanel`).
 private struct PointingHandCursor: ViewModifier {
     var active: Bool = true
-    @State private var hovering = false
-    @State private var pushed = false
 
     func body(content: Content) -> some View {
         content
-            .onHover { hovering = $0; sync() }
-            .onChange(of: active) { _, _ in sync() }
-            .onDisappear {
-                if pushed { NSCursor.pop(); pushed = false }
-            }
+            .background(CursorRectView(active: active))
+    }
+}
+
+private struct CursorRectView: NSViewRepresentable {
+    let active: Bool
+
+    func makeNSView(context: Context) -> CursorNSView {
+        let view = CursorNSView()
+        view.isActive = active
+        return view
     }
 
-    private func sync() {
-        let shouldPush = hovering && active
-        if shouldPush, !pushed {
-            NSCursor.pointingHand.push()
-            pushed = true
-        } else if !shouldPush, pushed {
-            NSCursor.pop()
-            pushed = false
+    func updateNSView(_ nsView: CursorNSView, context: Context) {
+        if nsView.isActive != active {
+            nsView.isActive = active
+            nsView.window?.invalidateCursorRects(for: nsView)
+        }
+    }
+
+    final class CursorNSView: NSView {
+        var isActive: Bool = true
+
+        override func resetCursorRects() {
+            super.resetCursorRects()
+            if isActive {
+                addCursorRect(bounds, cursor: .pointingHand)
+            }
+        }
+
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            // Never steal clicks from SwiftUI controls above/beside us.
+            nil
         }
     }
 }

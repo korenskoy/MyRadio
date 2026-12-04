@@ -345,8 +345,10 @@ private struct NowPlayingView: View {
                 tracks: state.currentTracks,
                 onDismiss: { showSheet = false }
             )
+            .environment(state)
             .environment(\.appColors, colors)
             .environment(\.layoutDirection, MyRadioApp.preferredLayoutDirection)
+            .preferredColorScheme(state.theme.preferredColorScheme)
         }
     }
 }

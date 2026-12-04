@@ -11,17 +11,9 @@ struct TrackInfoSheet: View {
     @State private var previewPlayer: AVPlayer?
     @State private var isPreviewPlaying = false
     @State private var previewTimerTask: Task<Void, Never>?
+    @State private var wasLivePlayingBeforePreview = false
+    @Environment(AppState.self) private var state
     @Environment(\.appColors) private var colors
-    @Environment(\.layoutDirection) private var layoutDirection
-
-    /// The macOS vertical scroller stays on the physical-right edge of the
-    /// ScrollView regardless of layout direction (NSScrollView default). To
-    /// keep info from butting up against it, we add gutter padding on the
-    /// physical-right side — that's `.trailing` in LTR and `.leading` in RTL,
-    /// since `Edge.Set` is flow-relative.
-    private var scrollbarSidePadding: Edge.Set {
-        layoutDirection == .rightToLeft ? .leading : .trailing
-    }
 
     private var track: iTunesTrack? {
         guard !tracks.isEmpty, selectedIndex < tracks.count else { return nil }
@@ -31,7 +23,7 @@ struct TrackInfoSheet: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 16)
-                .fill(Color(NSColor.windowBackgroundColor))
+                .fill(colors.bgWindow)
 
             VStack(spacing: 0) {
                 header
@@ -40,9 +32,10 @@ struct TrackInfoSheet: View {
                     .padding(.bottom, 16)
 
                 Divider()
+                    .overlay(colors.border)
 
                 if let t = track {
-                    HStack(alignment: .top, spacing: 28) {
+                    HStack(alignment: .top, spacing: 24) {
                         // Leading column: fixed artwork
                         artwork(for: t)
                             .padding(.leading, 24)
@@ -51,25 +44,25 @@ struct TrackInfoSheet: View {
                         // Trailing column: scrollable info
                         ScrollView {
                             info(for: t)
-                                .padding(scrollbarSidePadding, 24)
+                                .padding(.horizontal, 24)
                                 .padding(.vertical, 24)
                         }
                     }
+                } else {
+                    ContentUnavailableView("No track details available", systemImage: "music.note")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
         }
         .frame(width: 890, height: 540)
         .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: .black.opacity(0.3), radius: 40, y: 20)
-        .task { await loadArtworks() }
-        .onDisappear { stopPreview() }
-        .onChange(of: tracks.first?.id) { _, _ in
-            // Track changed — reset everything and reload
+        .task(id: tracks.map(\.id)) {
             selectedIndex = 0
             artworks = [:]
-            stopPreview()
-            Task { await loadArtworks() }
+            stopPreview(resumeLive: false)
+            await loadArtworks()
         }
+        .onDisappear { stopPreview(resumeLive: true) }
     }
 
     // MARK: - Header
@@ -84,6 +77,7 @@ struct TrackInfoSheet: View {
                 Text("NOW ON AIR · \(stationName.uppercased())")
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .foregroundStyle(colors.fg)
+                    .lineLimit(1)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -101,6 +95,8 @@ struct TrackInfoSheet: View {
                     .clipShape(Circle())
             }
             .buttonStyle(.plain)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityLabel(String(localized: "Close"))
         }
     }
 
@@ -148,7 +144,7 @@ struct TrackInfoSheet: View {
                 Text("from").foregroundStyle(colors.fg3)
                 Text(t.album).foregroundStyle(colors.fg2)
                 if let y = t.year {
-                    Text(verbatim: "· \(y.formatted())").foregroundStyle(colors.fg3)
+                    Text(verbatim: "· \(y.formatted(.number.grouping(.never)))").foregroundStyle(colors.fg3)
                 }
             }
             .font(.system(size: 13))
@@ -159,9 +155,7 @@ struct TrackInfoSheet: View {
                 if let dur = t.duration { metaCell(label: "LENGTH", value: dur) }
                 metaCell(label: "COUNTRY", value: t.country ?? "—")
                 if let p = t.price, let c = t.currency, p > 0 {
-                    let sym = Locale(identifier: "en_US@currency=\(c)").currencySymbol ?? "$"
-                    let priceStr = String(format: "%.2f", locale: Locale.current, p)
-                    metaCell(label: "ITUNES", value: "\(sym)\(priceStr)")
+                    metaCell(label: "ITUNES", value: p.formatted(.currency(code: c)))
                 }
             }
             .padding(.bottom, 16)
@@ -170,9 +164,9 @@ struct TrackInfoSheet: View {
 
             HStack(spacing: 10) {
                 previewButton(for: t)
-                linkButton(label: "Apple Music",  icon: "apple.logo", color: .pink,  url: t.trackViewURL)
-                linkButton(label: "Spotify",       icon: "music.note", color: .green, url: spotifyURL(for: t))
-                linkButton(label: "YouTube Music", icon: "play.fill",  color: .red,   url: ytMusicURL(for: t))
+                linkButton(label: "Apple Music",   icon: "apple.logo", url: t.trackViewURL)
+                linkButton(label: "Spotify",       icon: "music.note", url: spotifyURL(for: t))
+                linkButton(label: "YouTube Music", icon: "play.fill",  url: ytMusicURL(for: t))
             }
             .padding(.bottom, 16)
 
@@ -218,15 +212,21 @@ struct TrackInfoSheet: View {
         }
         .buttonStyle(.plain)
         .disabled(!hasPreview)
-        // Reset the button state when the 30s clip finishes on its own.
-        .onReceive(NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification)) { _ in
-            if isPreviewPlaying { stopPreview() }
+        // Only respond when OUR preview item reaches its end, never the radio stream.
+        .onReceive(NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification)) { note in
+            guard isPreviewPlaying,
+                  let ended = note.object as? AVPlayerItem,
+                  ended === previewPlayer?.currentItem else { return }
+            stopPreview(resumeLive: true)
         }
     }
 
-    private func linkButton(label: String, icon: String, color: Color, url: String?) -> some View {
+    private func linkButton(label: String, icon: String, url: String?) -> some View {
         Button {
-            guard let s = url, let u = URL(string: s) else { return }
+            guard let s = url,
+                  let u = URL(string: s),
+                  let scheme = u.scheme?.lowercased(),
+                  scheme == "http" || scheme == "https" else { return }
             NSWorkspace.shared.open(u)
         } label: {
             HStack(spacing: 5) {
@@ -259,21 +259,21 @@ struct TrackInfoSheet: View {
                 .tracking(0.5)
                 .padding(.bottom, 4)
 
-            ScrollView {
-                VStack(spacing: 4) {
-                    ForEach(Array(tracks.enumerated()), id: \.element.id) { idx, t in
-                        matchRow(t, index: idx)
-                    }
+            VStack(spacing: 4) {
+                ForEach(Array(tracks.enumerated()), id: \.element.id) { idx, t in
+                    matchRow(t, index: idx)
                 }
             }
-            .frame(maxHeight: .infinity)
         }
     }
 
     private func matchRow(_ t: iTunesTrack, index: Int) -> some View {
         let selected = index == selectedIndex
         return Button {
-            withAnimation(.easeInOut(duration: 0.15)) { selectedIndex = index }
+            if selectedIndex != index {
+                stopPreview(resumeLive: false)
+                withAnimation(.easeInOut(duration: 0.15)) { selectedIndex = index }
+            }
         } label: {
             HStack(spacing: 10) {
                 ZStack {
@@ -294,9 +294,11 @@ struct TrackInfoSheet: View {
                         .foregroundStyle(colors.fg)
                         .lineLimit(1)
                     HStack(spacing: 4) {
-                        Text(t.album)
-                        Text(verbatim: "·")
-                        Text(t.year?.formatted() ?? "")
+                        Text(t.album).lineLimit(1)
+                        if let year = t.year {
+                            Text(verbatim: "·")
+                            Text(verbatim: year.formatted(.number.grouping(.never)))
+                        }
                     }
                     .font(.system(size: 11))
                     .foregroundStyle(colors.fg3)
@@ -317,24 +319,34 @@ struct TrackInfoSheet: View {
     // MARK: - Links
 
     private func spotifyURL(for t: iTunesTrack) -> String? {
-        "\(t.artist) \(t.title)"
-            .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)
+        let query = "\(t.artist) \(t.title)"
+        var allowed = CharacterSet.urlPathAllowed
+        allowed.remove(charactersIn: "/?&+#%")
+        return query.addingPercentEncoding(withAllowedCharacters: allowed)
             .map { "https://open.spotify.com/search/\($0)" }
     }
 
     private func ytMusicURL(for t: iTunesTrack) -> String? {
-        "\(t.artist) \(t.title)"
-            .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)
-            .map { "https://music.youtube.com/search?q=\($0)" }
+        var comps = URLComponents(string: "https://music.youtube.com/search")
+        comps?.queryItems = [URLQueryItem(name: "q", value: "\(t.artist) \(t.title)")]
+        return comps?.url?.absoluteString
     }
 
     // MARK: - Artwork loading
 
     private func loadArtworks() async {
-        for t in tracks {
-            guard let urlStr = t.artworkURL, let url = URL(string: urlStr) else { continue }
-            if let img = await iTunesArtworkService.shared.image(from: url) {
-                artworks[t.id] = img
+        await withTaskGroup(of: (Int, NSImage?).self) { group in
+            for t in tracks {
+                guard let urlStr = t.artworkURL, let url = URL(string: urlStr) else { continue }
+                let id = t.id
+                group.addTask {
+                    let img = await iTunesArtworkService.shared.image(from: url)
+                    return (id, img)
+                }
+            }
+            for await (id, img) in group {
+                guard !Task.isCancelled else { return }
+                if let img { artworks[id] = img }
             }
         }
     }
@@ -343,29 +355,38 @@ struct TrackInfoSheet: View {
 
     private func togglePreview(for t: iTunesTrack) {
         if isPreviewPlaying {
-            stopPreview()
+            stopPreview(resumeLive: true)
         } else {
-            guard let urlStr = t.previewURL, let url = URL(string: urlStr) else { return }
+            guard let urlStr = t.previewURL,
+                  let url = URL(string: urlStr),
+                  let scheme = url.scheme?.lowercased(),
+                  scheme == "http" || scheme == "https" else { return }
+            if state.isPlaying {
+                wasLivePlayingBeforePreview = true
+                state.pauseIfPlaying()
+            }
             previewPlayer = AVPlayer(url: url)
             previewPlayer?.play()
             isPreviewPlaying = true
-            // Safety net only — natural end is handled by didPlayToEndTime. Stored
-            // and cancellable so switching previews doesn't let an old timer stop
-            // the new clip.
             previewTimerTask?.cancel()
             previewTimerTask = Task {
                 try? await Task.sleep(nanoseconds: 31_000_000_000)
                 guard !Task.isCancelled else { return }
-                stopPreview()
+                stopPreview(resumeLive: true)
             }
         }
     }
 
-    private func stopPreview() {
+    private func stopPreview(resumeLive: Bool) {
         previewTimerTask?.cancel()
         previewTimerTask = nil
         previewPlayer?.pause()
+        previewPlayer?.replaceCurrentItem(with: nil)
         previewPlayer = nil
         isPreviewPlaying = false
+        if resumeLive && wasLivePlayingBeforePreview {
+            wasLivePlayingBeforePreview = false
+            state.resumeIfStopped()
+        }
     }
 }

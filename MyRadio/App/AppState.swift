@@ -747,6 +747,13 @@ final class AppState {
 
     // MARK: - Custom stations
 
+    func hasCustomStation(url: String) -> Bool {
+        let normalized = url.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return customStations.contains {
+            $0.url.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == normalized
+        }
+    }
+
     func addCustomStation(
         name: String,
         url: String,
@@ -782,30 +789,40 @@ final class AppState {
         saveFavoritesToDisk()
     }
 
-    func importM3U(_ text: String) async {
+    @discardableResult
+    func importM3U(_ text: String) async -> (parsed: Int, imported: Int) {
         let parsed = M3UParser.parse(text)
         guard !parsed.isEmpty else {
-            debugLog.append(.warn, "M3U import: no stations found", source: "custom")
-            return
+            debugLog.append(.warn, "Playlist import: no valid stations found", source: "custom")
+            return (0, 0)
         }
         var matched = 0
+        var addedCustom = 0
         for custom in parsed {
             if let rbk = await cache?.stationsByURL(custom.url).first {
-                if !favorites.contains(rbk.stationuuid) {
+                if !favoriteSet.contains(rbk.stationuuid) {
                     favorites.append(rbk.stationuuid)
                     favoriteStationData[rbk.stationuuid] = rbk
                 }
                 matched += 1
+            } else if !hasCustomStation(url: custom.url) {
+                customStations.append(custom)
+                autoFavoriteCustom(custom)
+                addedCustom += 1
             }
         }
+        if addedCustom > 0 {
+            saveCustomStationsToDisk()
+        }
         saveFavoritesToDisk()
-        let skipped = parsed.count - matched
-        debugLog.append(.info, "M3U import: \(matched) matched in RBK, \(skipped) not found (skipped)", source: "custom")
+        let imported = matched + addedCustom
+        debugLog.append(.info, "Playlist import: \(matched) matched in RBK, \(addedCustom) added as custom (\(parsed.count) parsed)", source: "custom")
+        return (parsed.count, imported)
     }
 
     private func autoFavoriteCustom(_ custom: CustomStation) {
         guard let station = customStationAsStation(custom) else { return }
-        guard !favorites.contains(station.stationuuid) else { return }
+        guard !favoriteSet.contains(station.stationuuid) else { return }
         favorites.append(station.stationuuid)
         favoriteStationData[station.stationuuid] = station
     }
@@ -819,7 +836,13 @@ final class AppState {
             "name": custom.name,
             "url": custom.url,
         ]
-        if let v = custom.tags    { dict["tags"] = v }
+        if let v = custom.country, !v.isEmpty {
+            dict["country"] = v
+            if v.count == 2, v.allSatisfy(\.isASCII) {
+                dict["countrycode"] = v.uppercased()
+            }
+        }
+        if let v = custom.tags     { dict["tags"] = v }
         if let v = custom.language { dict["language"] = v }
         if let v = custom.bitrate  { dict["bitrate"] = v }
 

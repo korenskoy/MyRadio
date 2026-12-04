@@ -20,7 +20,16 @@ struct FavoritesTab: View {
                 Spacer()
             }
 
-            StationListSection(stations: state.favoriteStations)
+            if state.favoriteStations.isEmpty {
+                ContentUnavailableView(
+                    "No favorite stations yet",
+                    systemImage: "star",
+                    description: Text("Click the star on any station or add a custom stream.")
+                )
+                .frame(maxWidth: .infinity, minHeight: 200)
+            } else {
+                StationListSection(stations: state.favoriteStations)
+            }
         }
     }
 
@@ -29,13 +38,24 @@ struct FavoritesTab: View {
         panel.allowedContentTypes = [
             UTType(filenameExtension: "m3u") ?? .audio,
             UTType(filenameExtension: "m3u8") ?? .audio,
+            UTType(filenameExtension: "pls") ?? .audio,
+            .plainText,
         ]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
 
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return }
-        Task { await state.importM3U(text) }
+        do {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            Task { await state.importM3U(text) }
+        } catch {
+            state.debugLog.append(.error, "Playlist read failed: \(error.localizedDescription)", source: "custom")
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Could not read file")
+            alert.informativeText = error.localizedDescription
+            alert.alertStyle = .warning
+            alert.runModal()
+        }
     }
 
     private func exportM3U() {

@@ -13,12 +13,24 @@ struct AddStationModal: View {
     @State private var bitrateText = ""
 
     @State private var testResult: TestResult?
+    @State private var validationError: String?
     @State private var isTesting = false
     @State private var testTask: Task<Void, Never>?
 
+    private var parsedStreamURL: URL? {
+        let raw = streamURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: raw),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              !(url.host?.isEmpty ?? true) else {
+            return nil
+        }
+        return url
+    }
+
     private var canAdd: Bool {
-        !streamURL.trimmingCharacters(in: .whitespaces).isEmpty
-            && !name.trimmingCharacters(in: .whitespaces).isEmpty
+        parsedStreamURL != nil
+            && !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
@@ -36,7 +48,7 @@ struct AddStationModal: View {
 
             // Form
             VStack(spacing: 14) {
-                fieldRow(label: "Stream URL", placeholder: "https://...", text: $streamURL, required: true)
+                fieldRow(label: "Stream URL", verbatimPlaceholder: "https://...", text: $streamURL, required: true)
                 fieldRow(label: "Name", placeholder: "Station name", text: $name, required: true)
 
                 Divider()
@@ -45,9 +57,14 @@ struct AddStationModal: View {
                 fieldRow(label: "Country", placeholder: "e.g. Germany", text: $country)
                 fieldRow(label: "Language", placeholder: "e.g. English", text: $language)
                 fieldRow(label: "Tags", placeholder: "jazz, chill, lo-fi", text: $tags)
-                fieldRow(label: "Bitrate", placeholder: "128", text: $bitrateText, isNumeric: true)
+                fieldRow(label: "Bitrate", verbatimPlaceholder: "128", text: $bitrateText, isNumeric: true)
             }
             .padding(.horizontal, 24)
+            .onChange(of: streamURL) { _, _ in
+                cancelTest()
+                testResult = nil
+                validationError = nil
+            }
 
             // Test stream
             HStack(spacing: 10) {
@@ -76,9 +93,17 @@ struct AddStationModal: View {
                     .clipShape(RoundedRectangle(cornerRadius: AppLayout.rSm))
                 }
                 .buttonStyle(.plain)
-                .disabled(streamURL.trimmingCharacters(in: .whitespaces).isEmpty || isTesting)
+                .disabled(streamURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isTesting)
 
-                if let result = testResult {
+                if let err = validationError {
+                    HStack(spacing: 4) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 12))
+                        Text(err)
+                            .font(Typography.meta)
+                    }
+                    .foregroundStyle(colors.statusErr)
+                } else if let result = testResult {
                     HStack(spacing: 4) {
                         Image(systemName: result.isSuccess ? "checkmark.circle.fill" : "xmark.circle.fill")
                             .font(.system(size: 12))
@@ -104,6 +129,7 @@ struct AddStationModal: View {
                     state.showAddStation = false
                 }
                 .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
                 .foregroundStyle(colors.fg2)
                 .padding(.horizontal, 14)
                 .frame(height: 32)
@@ -128,12 +154,13 @@ struct AddStationModal: View {
                         .clipShape(RoundedRectangle(cornerRadius: AppLayout.rSm))
                 }
                 .buttonStyle(.plain)
+                .keyboardShortcut(.defaultAction)
                 .disabled(!canAdd)
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 22)
         }
-        .frame(width: 540)
+        .frame(width: 560)
         .fixedSize(horizontal: false, vertical: true)
         .background(colors.bgPanel)
         .onDisappear { cancelTest() }
@@ -143,7 +170,8 @@ struct AddStationModal: View {
 
     private func fieldRow(
         label: LocalizedStringKey,
-        placeholder: LocalizedStringKey,
+        placeholder: LocalizedStringKey? = nil,
+        verbatimPlaceholder: String? = nil,
         text: Binding<String>,
         required: Bool = false,
         isNumeric: Bool = false
@@ -153,49 +181,68 @@ struct AddStationModal: View {
                 Text(label)
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(colors.fg2)
+                    .lineLimit(1)
                 if required {
                     Text(verbatim: "*")
                         .font(.system(size: 12.5, weight: .medium))
                         .foregroundStyle(colors.statusErr)
                 }
             }
-            .frame(width: 80, alignment: .trailing)
+            .frame(width: 112, alignment: .trailing)
 
-            TextField(placeholder, text: text)
-                .font(Typography.searchInput)
-                .foregroundStyle(colors.fg)
-                .textFieldStyle(.plain)
-                .padding(.horizontal, 10)
-                .frame(height: 32)
-                .background(colors.bgInput)
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppLayout.rSm)
-                        .strokeBorder(colors.borderStrong, lineWidth: 0.5)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: AppLayout.rSm))
-                .onChange(of: text.wrappedValue) { _, newValue in
-                    if isNumeric {
-                        text.wrappedValue = newValue.filter { $0.isNumber }
+            Group {
+                if let verbatimPlaceholder {
+                    TextField(text: text, prompt: Text(verbatim: verbatimPlaceholder)) { EmptyView() }
+                } else {
+                    TextField(placeholder ?? "", text: text)
+                }
+            }
+            .font(Typography.searchInput)
+            .foregroundStyle(colors.fg)
+            .textFieldStyle(.plain)
+            .padding(.horizontal, 10)
+            .frame(height: 32)
+            .background(colors.bgInput)
+            .overlay(
+                RoundedRectangle(cornerRadius: AppLayout.rSm)
+                    .strokeBorder(colors.borderStrong, lineWidth: 0.5)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: AppLayout.rSm))
+            .onChange(of: text.wrappedValue) { _, newValue in
+                if isNumeric {
+                    let asciiDigits = String(newValue.filter { $0.isASCII && $0.isNumber }.prefix(4))
+                    if asciiDigits != newValue {
+                        text.wrappedValue = asciiDigits
                     }
                 }
+            }
         }
     }
 
     // MARK: - Actions
 
     private func addStation() {
-        guard canAdd else { return }
+        guard let url = parsedStreamURL else {
+            validationError = String(localized: "Enter a valid http:// or https:// URL")
+            return
+        }
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else { return }
+
+        if state.hasCustomStation(url: url.absoluteString) {
+            validationError = String(localized: "This stream URL is already added")
+            return
+        }
+
         cancelTest()
 
-        let bitrate = Int(bitrateText)
-        // Trim BEFORE the empty check, otherwise a whitespace-only field is saved
-        // as "" instead of nil.
-        let trimmedCountry  = country.trimmingCharacters(in: .whitespaces)
-        let trimmedLanguage = language.trimmingCharacters(in: .whitespaces)
-        let trimmedTags     = tags.trimmingCharacters(in: .whitespaces)
+        let bitrate = Int(bitrateText).flatMap { $0 > 0 ? $0 : nil }
+        let trimmedCountry  = country.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedLanguage = language.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedTags     = tags.trimmingCharacters(in: .whitespacesAndNewlines)
         state.addCustomStation(
-            name: name.trimmingCharacters(in: .whitespaces),
-            url: streamURL.trimmingCharacters(in: .whitespaces),
+            name: trimmedName,
+            url: url.absoluteString,
             country: trimmedCountry.isEmpty ? nil : trimmedCountry,
             language: trimmedLanguage.isEmpty ? nil : trimmedLanguage,
             tags: trimmedTags.isEmpty ? nil : trimmedTags,
@@ -205,12 +252,12 @@ struct AddStationModal: View {
     }
 
     private func testStream() {
-        let urlString = streamURL.trimmingCharacters(in: .whitespaces)
-        guard let url = URL(string: urlString) else {
+        guard let url = parsedStreamURL else {
             testResult = TestResult(isSuccess: false, message: String(localized: "Invalid URL"))
             return
         }
 
+        validationError = nil
         isTesting = true
         testResult = nil
 
@@ -241,8 +288,15 @@ struct TestResult {
 private enum StreamTester {
     static func test(url: URL) async -> TestResult {
         let asset = AVURLAsset(url: url)
-        let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+        let item = AVPlayerItem(asset: asset)
+        let player = AVPlayer(playerItem: item)
         player.volume = 0
+
+        defer {
+            player.pause()
+            player.replaceCurrentItem(with: nil)
+            asset.cancelLoading()
+        }
 
         player.play()
 
@@ -250,22 +304,20 @@ private enum StreamTester {
         for _ in 0..<16 {
             try? await Task.sleep(for: .milliseconds(500))
             if Task.isCancelled {
-                player.pause()
                 return TestResult(isSuccess: false, message: String(localized: "Cancelled"))
             }
-            // `rate > 0` is true the moment we call play(), even while buffering —
-            // only `.playing` means audio is actually flowing.
             if player.timeControlStatus == .playing {
-                player.pause()
                 return TestResult(isSuccess: true, message: String(localized: "Stream OK"))
             }
-            if let error = player.currentItem?.error {
-                player.pause()
+            if item.status == .failed {
+                let msg = item.error?.localizedDescription ?? player.error?.localizedDescription ?? String(localized: "Stream failed")
+                return TestResult(isSuccess: false, message: msg)
+            }
+            if let error = item.error ?? player.error {
                 return TestResult(isSuccess: false, message: error.localizedDescription)
             }
         }
 
-        player.pause()
         return TestResult(isSuccess: false, message: String(localized: "Timeout"))
     }
 }

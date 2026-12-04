@@ -159,8 +159,14 @@ struct AdvancedPane: View {
         }
         importStatus = String(localized: "Importing…")
         Task {
-            await state.importM3U(text)
-            await MainActor.run { importStatus = String(localized: "Imported \(url.lastPathComponent)") }
+            let result = await state.importM3U(text)
+            await MainActor.run {
+                if result.parsed == 0 {
+                    importStatus = String(localized: "No stations found in file")
+                } else {
+                    importStatus = String(localized: "Imported \(result.imported) of \(result.parsed) stations")
+                }
+            }
         }
     }
 

@@ -46,7 +46,7 @@ struct SleepTimerSheet: View {
                 Text("Sleep timer")
                     .font(Typography.sectionHeader)
                     .foregroundStyle(colors.fg)
-                Text("Pause after…")
+                Text("Stop playback after…")
                     .font(Typography.meta)
                     .foregroundStyle(colors.fg3)
             }
@@ -61,6 +61,7 @@ struct SleepTimerSheet: View {
                     .background(Circle().fill(colors.bgPill))
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Close"))
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
@@ -99,7 +100,7 @@ struct SleepTimerSheet: View {
                     .font(.system(size: 42, weight: .bold, design: .rounded))
                     .foregroundStyle(colors.fg)
                     .monospacedDigit()
-                Text("until pause")
+                Text("until stop")
                     .font(Typography.meta)
                     .foregroundStyle(colors.fg3)
             }
@@ -129,8 +130,9 @@ struct SleepTimerSheet: View {
 
     private var footer: some View {
         HStack {
-            Button("Cancel") { dismiss() }
+            Button(sleepTimer.isActive ? "Close" : "Cancel") { dismiss() }
                 .buttonStyle(SheetSecondaryButtonStyle(colors: colors))
+                .keyboardShortcut(.cancelAction)
             Spacer()
             if sleepTimer.isActive {
                 Button("Cancel timer") {
@@ -145,6 +147,7 @@ struct SleepTimerSheet: View {
                     dismiss()
                 }
                 .buttonStyle(SheetPrimaryButtonStyle(colors: colors))
+                .keyboardShortcut(.defaultAction)
             }
         }
         .padding(.horizontal, 20)
@@ -184,11 +187,12 @@ struct SleepTimerSheet: View {
     }
 
     private static func sliderFromMinutes(_ m: Double) -> Double {
+        let clamped = max(5, min(480, m))
         for i in 0..<breakpoints.count - 1 {
             let lo = breakpoints[i], hi = breakpoints[i + 1]
-            if m <= hi.m {
-                let frac = (m - lo.m) / (hi.m - lo.m)
-                return lo.t + frac * (hi.t - lo.t)
+            if clamped <= hi.m {
+                let frac = (clamped - lo.m) / (hi.m - lo.m)
+                return max(0, min(1, lo.t + frac * (hi.t - lo.t)))
             }
         }
         return 1.0

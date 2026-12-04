@@ -6,15 +6,17 @@ struct DevToolsWindowRoot: View {
     @Environment(\.colorScheme) private var colorScheme
 
     private var colors: AppColors {
-        state.appColors(systemDark: colorScheme == .dark)
+        _ = state.systemColorEpoch
+        return state.appColors(systemDark: colorScheme == .dark)
     }
 
     var body: some View {
         DebugPanel()
             .environment(\.appColors, colors)
+            .preferredColorScheme(state.theme.preferredColorScheme)
             .frame(minWidth: 700, minHeight: 300)
             .background(
-                WindowConfigurator { window in
+                WindowObserverView { window in
                     window.title = "DevTools — MyRadio"
                     window.minSize = NSSize(width: 700, height: 300)
                     state.devToolsNSWindow = window
@@ -26,19 +28,4 @@ struct DevToolsWindowRoot: View {
                 state.devToolsNSWindow = nil
             }
     }
-}
-
-// One-shot NSWindow accessor via a hidden NSView
-private struct WindowConfigurator: NSViewRepresentable {
-    let configure: (NSWindow) -> Void
-
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        DispatchQueue.main.async {
-            if let window = view.window { configure(window) }
-        }
-        return view
-    }
-
-    func updateNSView(_ nsView: NSView, context: Context) {}
 }
