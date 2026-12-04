@@ -94,7 +94,7 @@ final class NetworkActivityLog {
         return false
     }
 
-    nonisolated(unsafe) private static let formatter: DateFormatter = {
+    nonisolated private static let formatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "HH:mm:ss.SSS"

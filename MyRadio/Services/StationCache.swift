@@ -2,7 +2,7 @@ import Foundation
 import CryptoKit
 import RadioBrowserKit
 
-private final class CachedPayloadBox: @unchecked Sendable {
+private nonisolated final class CachedPayloadBox: @unchecked Sendable {
     let value: Any
     let cachedAt: Date
     init(_ value: Any, cachedAt: Date) {
@@ -43,7 +43,7 @@ actor StationCache {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!
         cacheDir = caches.appendingPathComponent("MyRadio/api", isDirectory: true)
         try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
-        pruneExpiredSearchFiles()
+        Self.pruneExpiredSearchFiles(in: cacheDir, ttl: ttl)
     }
 
     // MARK: - Stations
@@ -220,7 +220,7 @@ actor StationCache {
         return result
     }
 
-    private func pruneExpiredSearchFiles() {
+    private nonisolated static func pruneExpiredSearchFiles(in cacheDir: URL, ttl: TimeInterval) {
         let fm = FileManager.default
         guard let files = try? fm.contentsOfDirectory(
             at: cacheDir,
@@ -241,7 +241,7 @@ actor StationCache {
     }
 }
 
-private struct CacheEntry<T: Codable>: Codable {
+private nonisolated struct CacheEntry<T: Codable>: Codable {
     let data: T
     let cachedAt: Date
 }

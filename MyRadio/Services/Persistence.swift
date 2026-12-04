@@ -115,12 +115,15 @@ actor Persistence {
 
     func resetPreferences(generation: Int) {
         lastWriteGen["preferences.json"] = max(lastWriteGen["preferences.json"] ?? 0, generation)
-        let fm = FileManager.default
+        let dir = directory
+        let backupDir = backupDirectory
+        let count = maxBackups
         writeLock.withLock { isTerminating in
             guard !isTerminating else { return }
-            try? fm.removeItem(at: directory.appendingPathComponent("preferences.json"))
-            for i in 1...maxBackups {
-                let backupURL = backupDirectory.appendingPathComponent("preferences.\(i).json")
+            let fm = FileManager.default
+            try? fm.removeItem(at: dir.appendingPathComponent("preferences.json"))
+            for i in 1...count {
+                let backupURL = backupDir.appendingPathComponent("preferences.\(i).json")
                 try? fm.removeItem(at: backupURL)
             }
         }
@@ -207,11 +210,13 @@ actor Persistence {
         lastWriteGen[filename] = max(lastWriteGen[filename] ?? 0, generation)
 
         let url = directory.appendingPathComponent(filename)
+        let backupDir = backupDirectory
+        let count = maxBackups
         do {
             let data = try Self.makeEncoder().encode(value)
             try writeLock.withLock { isTerminating in
                 guard !isTerminating else { return }
-                rotateBackups(for: filename, primaryURL: url)
+                Self.rotateBackups(for: filename, primaryURL: url, backupDirectory: backupDir, maxBackups: count)
                 try data.write(to: url, options: .atomic)
             }
         } catch {
@@ -229,7 +234,12 @@ actor Persistence {
         }
     }
 
-    private func rotateBackups(for filename: String, primaryURL: URL) {
+    private nonisolated static func rotateBackups(
+        for filename: String,
+        primaryURL: URL,
+        backupDirectory: URL,
+        maxBackups: Int
+    ) {
         let fm = FileManager.default
         guard fm.fileExists(atPath: primaryURL.path) else { return }
 
@@ -274,7 +284,7 @@ actor Persistence {
 
 // MARK: - Preferences model
 
-struct Preferences: Codable {
+nonisolated struct Preferences: Codable, Sendable {
     var volume: Float
     var activeTab: TabKind
     var theme: AppTheme?

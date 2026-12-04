@@ -1,6 +1,6 @@
 import AppKit
 
-struct iTunesTrack: Identifiable {
+nonisolated struct iTunesTrack: Identifiable, Sendable {
     let id: Int
     let title: String
     let artist: String
@@ -29,7 +29,7 @@ struct iTunesTrack: Identifiable {
 
 /// Boxes a value-type track array so it can live in an `NSCache` (which only
 /// holds class instances).
-private final class TracksBox {
+private nonisolated final class TracksBox: @unchecked Sendable {
     let tracks: [iTunesTrack]
     init(_ tracks: [iTunesTrack]) { self.tracks = tracks }
 }

@@ -58,13 +58,13 @@ extension Station {
     }
 
     var countryName: String {
-        if let code = countrycode, code.count == 2 {
+        guard let code = countrycode?.trimmingCharacters(in: .whitespacesAndNewlines), !code.isEmpty else {
+            return String(localized: "Custom")
+        }
+        if code.count == 2 {
             return Locale.current.localizedString(forRegionCode: code) ?? code
         }
-        if let country, !country.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return country
-        }
-        return String(localized: "Custom")
+        return code
     }
 }
 

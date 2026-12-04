@@ -61,9 +61,9 @@ final class NowPlayingController {
     // MARK: - Observation loop
 
     private func observe() {
-        withObservationTracking { [weak self] in
-            self?.update()
-        } onChange: {
+        withObservationTracking {
+            self.update()
+        } onChange: { [weak self] in
             // [weak self]: when the controller is gone, stop re-registering so the
             // observation loop doesn't keep self alive indefinitely.
             Task { @MainActor [weak self] in self?.observe() }

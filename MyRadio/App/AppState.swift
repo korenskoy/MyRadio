@@ -677,33 +677,33 @@ final class AppState {
     }
 
     func reloadDiscover() async {
-        cache?.invalidateTopVoted()
-        cache?.invalidatePopular()
+        await cache?.invalidateTopVoted()
+        await cache?.invalidatePopular()
         discoverTopVoted = []
         discoverPopular = []
         await loadTabData(for: .discover)
     }
 
     func reloadMapStations() async {
-        cache?.invalidateGeo()
+        await cache?.invalidateGeo()
         mapStations = []
         await loadTabData(for: .map)
     }
 
     func reloadTopVoted() async {
-        cache?.invalidateTopVoted()
+        await cache?.invalidateTopVoted()
         topVotedStations = []
         await loadTabData(for: .topVoted)
     }
 
     func reloadPopular() async {
-        cache?.invalidatePopular()
+        await cache?.invalidatePopular()
         popularStations = []
         await loadTabData(for: .popular)
     }
 
     func reloadCountries() async {
-        cache?.invalidateCountries()
+        await cache?.invalidateCountries()
         apiCountries = []
         await loadTabData(for: .countries)
     }
@@ -836,11 +836,8 @@ final class AppState {
             "name": custom.name,
             "url": custom.url,
         ]
-        if let v = custom.country, !v.isEmpty {
-            dict["country"] = v
-            if v.count == 2, v.allSatisfy(\.isASCII) {
-                dict["countrycode"] = v.uppercased()
-            }
+        if let v = custom.country?.trimmingCharacters(in: .whitespacesAndNewlines), !v.isEmpty {
+            dict["countrycode"] = CountryFlag.isoCode(for: v) ?? v
         }
         if let v = custom.tags     { dict["tags"] = v }
         if let v = custom.language { dict["language"] = v }

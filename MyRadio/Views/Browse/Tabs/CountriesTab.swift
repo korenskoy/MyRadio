@@ -182,7 +182,8 @@ struct CountriesTab: View {
 enum CountryFlag {
     /// Emoji flag for a raw API country name.
     static func emoji(for name: String) -> String {
-        isoCode(for: name).map(flagEmoji) ?? "🌐"
+        guard let code = isoCode(for: name) else { return "🌐" }
+        return flagEmoji(code: code)
     }
 
     /// Locale-aware display name. The API often sends long/awkward English forms
@@ -205,8 +206,12 @@ enum CountryFlag {
 
     // MARK: Private
 
-    private static func isoCode(for name: String) -> String? {
-        let lower = name.lowercased()
+    static func isoCode(for name: String) -> String? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.count == 2, trimmed.allSatisfy({ $0.isASCII && $0.isLetter }) {
+            return trimmed.uppercased()
+        }
+        let lower = trimmed.lowercased()
         if let c = lookup[lower]                    { return c }  // exact match
         if let c = aliases[lower]                   { return c }  // known alias
         let stripped = lower.hasPrefix("the ") ? String(lower.dropFirst(4)) : lower
