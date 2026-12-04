@@ -13,6 +13,7 @@ sorted keys, trailing newline.
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 from typing import Optional
 
@@ -56,9 +57,18 @@ def load_catalog() -> dict:
 def save_catalog(catalog: dict) -> None:
     path = catalog_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(catalog, ensure_ascii=False, indent=2, sort_keys=True)
-    with path.open("w", encoding="utf-8") as f:
-        f.write(text + "\n")
+    text = json.dumps(catalog, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    fd, tmp_name = tempfile.mkstemp(prefix=".xcstrings-", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp_name, path)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
 
 
 def make_unit(value: str) -> dict:
@@ -75,7 +85,10 @@ def cmd_add(key: str, comment: Optional[str], locales: list[tuple[str, str]]) ->
 
     localizations = entry.setdefault("localizations", {})
     explicit_en = next((v for code, v in locales if code == SOURCE_LANGUAGE), None)
-    localizations[SOURCE_LANGUAGE] = make_unit(explicit_en if explicit_en is not None else key)
+    if explicit_en is not None:
+        localizations[SOURCE_LANGUAGE] = make_unit(explicit_en)
+    elif SOURCE_LANGUAGE not in localizations:
+        localizations[SOURCE_LANGUAGE] = make_unit(key)
 
     for code, value in locales:
         if code == SOURCE_LANGUAGE:
@@ -114,7 +127,11 @@ def cmd_remove(key: str, locale: Optional[str]) -> None:
 
 
 def parse_add_argv(argv: list[str]):
-    if not argv or argv[0].startswith("-"):
+    if argv and argv[0] == "--":
+        argv = argv[1:]
+    elif not argv or argv[0].startswith("-"):
+        sys.exit("usage: add-l10n.sh KEY [--comment TEXT] [--LOCALE VALUE]...")
+    if not argv:
         sys.exit("usage: add-l10n.sh KEY [--comment TEXT] [--LOCALE VALUE]...")
     key = argv[0]
     comment: Optional[str] = None
@@ -139,7 +156,11 @@ def parse_add_argv(argv: list[str]):
 
 
 def parse_remove_argv(argv: list[str]):
-    if not argv or argv[0].startswith("-"):
+    if argv and argv[0] == "--":
+        argv = argv[1:]
+    elif not argv or argv[0].startswith("-"):
+        sys.exit("usage: remove-l10n.sh KEY [--locale CODE]")
+    if not argv:
         sys.exit("usage: remove-l10n.sh KEY [--locale CODE]")
     key = argv[0]
     locale: Optional[str] = None

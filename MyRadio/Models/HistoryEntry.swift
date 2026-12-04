@@ -8,13 +8,7 @@ struct HistoryEntry: Codable, Identifiable {
     var duration: TimeInterval  // seconds
 
     var durationFormatted: String {
-        let minutes = Int(duration) / 60
-        if minutes < 60 { return "\(minutes.formatted())m" }
-        let h = minutes / 60
-        let m = minutes % 60
-        return m > 0
-            ? "\(h.formatted())h \(m.formatted())m"
-            : "\(h.formatted())h"
+        DurationLabel.narrow(seconds: duration)
     }
 
     var timeFormatted: String {

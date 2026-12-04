@@ -15,22 +15,17 @@ enum AppLanguage: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
-    /// `true` for languages whose script reads right-to-left. The Preferences →
-    /// General picker uses this to keep its option labels in their natural
-    /// reading direction even when the surrounding UI is LTR (and vice versa).
-    var isRTL: Bool {
-        self == .fa
-    }
-
     /// Label rendered in the picker, written in the language itself.
-    /// System falls through to the OS preferred language so the user sees
-    /// what "System" actually maps to right now.
+    /// System resolves the real OS preferred language (ignoring the app's own
+    /// `AppleLanguages` override) so the user sees what "System" actually maps to.
     var nativeName: String {
         switch self {
         case .system:
-            let osLocale = Locale(identifier: Locale.preferredLanguages.first ?? "en")
+            let globalLangs = UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)?["AppleLanguages"] as? [String]
+            let preferred = globalLangs?.first ?? Locale.preferredLanguages.first ?? "en"
+            let osLocale = Locale(identifier: preferred)
             let lang = AppLanguage(rawValue: osLocale.language.languageCode?.identifier ?? "en") ?? .en
-            return "System (\(lang.nativeName))"
+            return String(localized: "System (\(lang.nativeName))")
         case .en: return "English"
         case .ru: return "Русский"
         case .de: return "Deutsch"

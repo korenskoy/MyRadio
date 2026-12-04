@@ -1,8 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "": {},
-    "%lld": {},
     "%lld MATCHES · PICK THE RIGHT ONE": {
       "extractionState": "manual",
       "localizations": {
@@ -121,7 +119,6 @@
         }
       }
     },
-    "%lld fields": {},
     "%lld results for \"%@\"": {
       "comment": "Search results count with query echo",
       "extractionState": "manual",
@@ -359,8 +356,6 @@
         }
       }
     },
-    "%lldms": {},
-    "128": {},
     "About": {
       "extractionState": "manual",
       "localizations": {
@@ -480,7 +475,6 @@
         }
       }
     },
-    "Active server pool": {},
     "Add": {
       "extractionState": "manual",
       "localizations": {
@@ -776,6 +770,66 @@
         }
       }
     },
+    "Add to favorites": {
+      "comment": "Favorite toggle accessibility label",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçilmişlərə əlavə et"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu Favoriten hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to favorites"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a favoritos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افزودن به علاقه‌مندی‌ها"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter aux favoris"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お気に入りに追加"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить в избранное"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加到收藏"
+          }
+        }
+      }
+    },
     "Advanced": {
       "extractionState": "manual",
       "localizations": {
@@ -890,6 +944,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "已缓冲的全部 DebugLog 记录 — 可安全分享，不含音频。"
+          }
+        }
+      }
+    },
+    "All preferences will return to defaults. Favorites, history and custom stations are kept.": {
+      "comment": "Preferences reset confirmation message",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bütün parametrlər ilkin vəziyyətə qaytarılacaq. Seçilmişlər, tarixçə və fərdi stansiyalar saxlanacaq."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Einstellungen werden auf Standardwerte zurückgesetzt. Favoriten, Verlauf und eigene Sender bleiben erhalten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All preferences will return to defaults. Favorites, history and custom stations are kept."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las preferencias volverán a los valores predeterminados. Se conservarán favoritos, historial y emisoras personalizadas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همه تنظیمات به حالت پیش‌فرض برمی‌گردند. علاقه‌مندی‌ها، تاریخچه و ایستگاه‌های سفارشی حفظ می‌شوند."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les réglages reviendront aux valeurs par défaut. Favoris, historique et stations personnalisées sont conservés."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての設定が初期値に戻ります。お気に入り、履歴、カスタム局は保持されます。"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все настройки вернутся к значениям по умолчанию. Избранное, история и пользовательские станции сохранятся."
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有偏好设置将恢复默认值。收藏、历史记录和自定义电台将被保留。"
           }
         }
       }
@@ -2728,6 +2842,126 @@
         }
       }
     },
+    "Click the star on any station or add a custom stream.": {
+      "comment": "Empty state description in Favorites tab",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstənilən stansiyada ulduza klikləyin və ya öz axınınızı əlavə edin."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klicke auf den Stern bei einem Sender oder füge einen eigenen Stream hinzu."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click the star on any station or add a custom stream."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic en la estrella de cualquier emisora o añade una transmisión personalizada."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روی ستاره هر ایستگاه کلیک کنید یا یک استریم سفارشی اضافه کنید."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliquez sur l’étoile d’une station ou ajoutez un flux personnalisé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "局の星をクリックするか、カスタムストリームを追加してください。"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите на звёздочку у любой станции или добавьте свой поток."
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击任意电台的星标或添加自定义流。"
+          }
+        }
+      }
+    },
+    "Close": {
+      "comment": "Close button label",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağla"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بستن"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閉じる"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        }
+      }
+    },
     "Cluster": {
       "extractionState": "manual",
       "localizations": {
@@ -2783,23 +3017,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "聚合"
-          }
-        }
-      }
-    },
-    "Coming soon": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coming soon"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "به‌زودی"
           }
         }
       }
@@ -2977,6 +3194,186 @@
           "stringUnit": {
             "state": "translated",
             "value": "复制调试日志到剪贴板"
+          }
+        }
+      }
+    },
+    "Could not load countries": {
+      "comment": "Empty error state for Countries tab",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ölkələri yükləmək mümkün olmadı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Länder konnten nicht geladen werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not load countries"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron cargar los países"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بارگذاری کشورها ناموفق بود"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de charger les pays"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "国一覧を読み込めませんでした"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить страны"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法加载国家列表"
+          }
+        }
+      }
+    },
+    "Could not load stations": {
+      "comment": "Empty error state for station tabs",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stansiyaları yükləmək mümkün olmadı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sender konnten nicht geladen werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not load stations"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron cargar las emisoras"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بارگذاری ایستگاه‌ها ناموفق بود"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de charger les stations"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "局を読み込めませんでした"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить станции"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法加载电台"
+          }
+        }
+      }
+    },
+    "Could not parse release feed": {
+      "comment": "UpdateChecker error for malformed XML feed",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buraxılış lentini oxumaq mümkün olmadı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release-Feed konnte nicht gelesen werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not parse release feed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo analizar el feed de versiones"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تجزیه فید نسخه‌ها ناموفق بود"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’analyser le flux des versions"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リリースフィードを解析できませんでした"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось разобрать ленту релизов"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法解析发布源"
           }
         }
       }
@@ -3278,8 +3675,6 @@
         }
       }
     },
-    "DEVTOOLS": {},
-    "DNS:": {},
     "Dark": {
       "extractionState": "manual",
       "localizations": {
@@ -3632,6 +4027,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "进入迷你播放器"
+          }
+        }
+      }
+    },
+    "Enter a valid http:// or https:// URL": {
+      "comment": "AddStationModal URL validation error",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etibarlı http:// və ya https:// URL daxil edin"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gültige http://- oder https://-URL eingeben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid http:// or https:// URL"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce una URL http:// o https:// válida"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک نشانی معتبر http:// یا https:// وارد کنید"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez une URL http:// ou https:// valide"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有効な http:// または https:// のURLを入力してください"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите корректный URL (http:// или https://)"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入有效的 http:// 或 https:// 网址"
           }
         }
       }
@@ -4403,7 +4858,6 @@
         }
       }
     },
-    "ICY metadata": {},
     "ITUNES": {
       "extractionState": "manual",
       "localizations": {
@@ -4581,61 +5035,62 @@
         }
       }
     },
-    "Imported %@": {
+    "Imported %lld of %lld stations": {
+      "comment": "Playlist import summary status",
       "extractionState": "manual",
       "localizations": {
         "az": {
           "stringUnit": {
             "state": "translated",
-            "value": "İdxal edildi: %@"
+            "value": "%lld / %lld stansiya idxal edildi"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importiert: %@"
+            "value": "%lld von %lld Sendern importiert"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Imported %@"
+            "value": "Imported %lld of %lld stations"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importado: %@"
+            "value": "Importadas %lld de %lld emisoras"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "وارد شد: %@"
+            "value": "%lld از %lld ایستگاه وارد شد"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importé : %@"
+            "value": "%lld sur %lld stations importées"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "インポート済み: %@"
+            "value": "%lld / %lld 局をインポートしました"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Импортировано %@"
+            "value": "Импортировано %lld из %lld станций"
           }
         },
         "zh": {
           "stringUnit": {
             "state": "translated",
-            "value": "已导入：%@"
+            "value": "已导入 %lld / %lld 个电台"
           }
         }
       }
@@ -4754,6 +5209,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "URL 无效"
+          }
+        }
+      }
+    },
+    "Invalid server response": {
+      "comment": "UpdateChecker error for non-HTTP response",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yanlış server cavabı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungültige Serverantwort"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid server response"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respuesta del servidor no válida"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاسخ نامعتبر از سرور"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponse du serveur invalide"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーの応答が無効です"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некорректный ответ сервера"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器响应无效"
           }
         }
       }
@@ -5466,6 +5981,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "浅色"
+          }
+        }
+      }
+    },
+    "Live": {
+      "comment": "Now Playing fallback artist label for live streams",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En directo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "زنده"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En direct"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブ"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эфир"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直播"
           }
         }
       }
@@ -6239,7 +6814,246 @@
         }
       }
     },
-    "No stream active": {},
+    "No favorite stations yet": {
+      "comment": "Empty state title in Favorites tab",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçilmiş stansiya yoxdur"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Favoriten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No favorite stations yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin emisoras favoritas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنوز ایستگاه مورد علاقه‌ای وجود ندارد"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune station favorite"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お気に入りの局はまだありません"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Избранных станций пока нет"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无收藏电台"
+          }
+        }
+      }
+    },
+    "No listening history yet": {
+      "comment": "Empty state in History tab",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dinləmə tarixçəsi hələ boşdur"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Hörverlauf"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No listening history yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin historial de escucha"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنوز تاریخچه پخشی وجود ندارد"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun historique d’écoute"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生履歴はまだありません"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "История прослушивания пуста"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无收听历史"
+          }
+        }
+      }
+    },
+    "No stations found in file": {
+      "comment": "Playlist import empty result status",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faylda stansiya tapılmadı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Sender in der Datei gefunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No stations found in file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontraron emisoras en el archivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هیچ ایستگاهی در فایل یافت نشد"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune station trouvée dans le fichier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイル内に局が見つかりませんでした"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В файле не найдено станций"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件中未找到电台"
+          }
+        }
+      }
+    },
+    "No track details available": {
+      "comment": "Fallback empty state in TrackInfoSheet",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trek məlumatı yoxdur"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Titeldetails verfügbar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No track details available"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay detalles de la pista"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اطلاعاتی برای این قطعه موجود نیست"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun détail de piste disponible"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トラック情報がありません"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет данных о треке"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无曲目信息"
+          }
+        }
+      }
+    },
     "Not checked yet": {
       "extractionState": "manual",
       "localizations": {
@@ -6712,65 +7526,6 @@
         }
       }
     },
-    "Pause after…": {
-      "extractionState": "manual",
-      "localizations": {
-        "az": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonra fasilə ver…"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pausieren nach…"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pause after…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pausar tras…"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مکث پس از…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pause après…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "後で一時停止…"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пауза через…"
-          }
-        },
-        "zh": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "稍后暂停…"
-          }
-        }
-      }
-    },
     "Pink": {
       "extractionState": "manual",
       "localizations": {
@@ -6826,6 +7581,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "粉色"
+          }
+        }
+      }
+    },
+    "Play": {
+      "comment": "Play button accessibility label",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oxut"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiedergabe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پخش"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Воспроизвести"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放"
           }
         }
       }
@@ -6945,6 +7760,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "播放"
+          }
+        }
+      }
+    },
+    "Playback has been stopped.": {
+      "comment": "Notification body when sleep timer expires",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Səsləndirmə dayandırıldı."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wiedergabe wurde gestoppt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playback has been stopped."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La reproducción se ha detenido."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پخش متوقف شد."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lecture a été arrêtée."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生を停止しました。"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Воспроизведение остановлено."
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放已停止。"
           }
         }
       }
@@ -7658,6 +8533,126 @@
         }
       }
     },
+    "Reload": {
+      "comment": "Reload button label",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yenilə"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu laden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recargar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بارگذاری مجدد"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiser"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再読み込み"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新加载"
+          }
+        }
+      }
+    },
+    "Remove from favorites": {
+      "comment": "Favorite toggle accessibility label",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçilmişlərdən sil"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus Favoriten entfernen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from favorites"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar de favoritos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف از علاقه‌مندی‌ها"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer des favoris"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お気に入りから削除"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить из избранного"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从收藏移除"
+          }
+        }
+      }
+    },
     "Reset": {
       "extractionState": "manual",
       "localizations": {
@@ -8192,7 +9187,126 @@
         }
       }
     },
-    "STREAM": {},
+    "Scroll tabs backward": {
+      "comment": "Tabs bar backward chevron accessibility label",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabları geri sürüşdür"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabs zurückscrollen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scroll tabs backward"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desplazar pestañas hacia atrás"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیمایش برگه‌ها به عقب"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faire défiler les onglets vers l’arrière"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タブを前にスクロール"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прокрутить вкладки назад"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向前滚动标签页"
+          }
+        }
+      }
+    },
+    "Scroll tabs forward": {
+      "comment": "Tabs bar forward chevron accessibility label",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabları irəli sürüşdür"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabs vorwärtsscrollen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scroll tabs forward"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desplazar pestañas hacia adelante"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیمایش برگه‌ها به جلو"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faire défiler les onglets vers l’avant"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タブを後ろにスクロール"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прокрутить вкладки вперёд"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向后滚动标签页"
+          }
+        }
+      }
+    },
     "Search": {
       "extractionState": "manual",
       "localizations": {
@@ -8307,6 +9421,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "搜索电台…"
+          }
+        }
+      }
+    },
+    "Searching…": {
+      "comment": "Search tab loading subtitle",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Axtarılır…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche läuft…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando…"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در حال جستجو…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "検索中…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск…"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在搜索…"
           }
         }
       }
@@ -8666,6 +9840,66 @@
         }
       }
     },
+    "Sleep timer finished": {
+      "comment": "Notification title when sleep timer expires",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yuxu taymeri bitdi"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep-Timer abgelaufen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep timer finished"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporizador finalizado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تایمر خواب به پایان رسید"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minuterie terminée"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スリープタイマーが終了しました"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таймер сна завершён"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "睡眠定时器已结束"
+          }
+        }
+      }
+    },
     "Sleep timer…": {
       "extractionState": "manual",
       "localizations": {
@@ -8725,7 +9959,6 @@
         }
       }
     },
-    "Start playing a station to see ICY metadata": {},
     "Start timer": {
       "extractionState": "manual",
       "localizations": {
@@ -8904,6 +10137,66 @@
         }
       }
     },
+    "Stop playback after…": {
+      "comment": "Sleep timer sheet subtitle",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Səsləndirməni dayandır…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiedergabe stoppen nach…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop playback after…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener reproducción tras…"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقف پخش پس از…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter la lecture après…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生を停止するまでの時間…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановить воспроизведение через…"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此时间后停止播放…"
+          }
+        }
+      }
+    },
     "Stream OK": {
       "extractionState": "manual",
       "localizations": {
@@ -9022,7 +10315,66 @@
         }
       }
     },
-    "Switch": {},
+    "Stream failed": {
+      "comment": "AddStationModal generic stream test error",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Axın xətası"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stream fehlgeschlagen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stream failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error de transmisión"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خطا در استریم"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec du flux"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ストリームエラー"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибка потока"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "流媒体加载失败"
+          }
+        }
+      }
+    },
     "System": {
       "extractionState": "manual",
       "localizations": {
@@ -9078,6 +10430,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "系统"
+          }
+        }
+      }
+    },
+    "System (%@)": {
+      "comment": "System language option in Preferences picker",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistem (%@)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System (%@)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System (%@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistema (%@)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سیستم (%@)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Système (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム（%@）"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Системный (%@)"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统（%@）"
           }
         }
       }
@@ -9374,6 +10786,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "主题"
+          }
+        }
+      }
+    },
+    "This stream URL is already added": {
+      "comment": "AddStationModal duplicate URL error",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu axın URL-i artıq əlavə edilib"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Stream-URL wurde bereits hinzugefügt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This stream URL is already added"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta URL de transmisión ya está añadida"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این نشانی استریم قبلاً اضافه شده است"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette URL de flux est déjà ajoutée"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このストリームURLは既に追加されています"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот URL потока уже добавлен"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此流地址已添加"
           }
         }
       }
@@ -9911,6 +11383,126 @@
         }
       }
     },
+    "Update check failed": {
+      "comment": "AboutPane update card title on error",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniləmə yoxlanışı uğursuz oldu"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update-Prüfung fehlgeschlagen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update check failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error al buscar actualizaciones"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی به‌روزرسانی ناموفق بود"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec de la vérification des mises à jour"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートの確認に失敗しました"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось проверить обновления"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新失败"
+          }
+        }
+      }
+    },
+    "Update server returned HTTP %lld": {
+      "comment": "UpdateChecker error for non-2xx HTTP status",
+      "extractionState": "manual",
+      "localizations": {
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniləmə serveri HTTP %lld qaytardı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update-Server meldete HTTP %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update server returned HTTP %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de actualizaciones devolvió HTTP %lld"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سرور به‌روزرسانی کد HTTP %lld برگرداند"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de mise à jour a renvoyé HTTP %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートサーバーが HTTP %lld を返しました"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер обновлений вернул HTTP %lld"
+          }
+        },
+        "zh": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新服务器返回 HTTP %lld"
+          }
+        }
+      }
+    },
     "Updates": {
       "comment": "Section header in About",
       "extractionState": "manual",
@@ -10030,61 +11622,62 @@
         }
       }
     },
-    "Volume, theme, accent and the active tab will return to defaults. Favorites, history and custom stations are kept.": {
+    "Volume": {
+      "comment": "Volume slider accessibility label",
       "extractionState": "manual",
       "localizations": {
         "az": {
           "stringUnit": {
             "state": "translated",
-            "value": "Səs səviyyəsi, mövzu, vurğu və aktiv tab standart dəyərlərə qayıdacaq. Sevimlilər, tarixçə və xüsusi stansiyalar saxlanılır."
+            "value": "Səs səviyyəsi"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lautstärke, Erscheinungsbild, Akzent und der aktive Tab werden zurückgesetzt. Favoriten, Verlauf und eigene Stationen bleiben erhalten."
+            "value": "Lautstärke"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volume, theme, accent and the active tab will return to defaults. Favorites, history and custom stations are kept."
+            "value": "Volume"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El volumen, el tema, el acento y la pestaña activa volverán a sus valores por defecto. Favoritos, historial y estaciones personalizadas se conservan."
+            "value": "Volumen"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "بلندی صدا، تم، رنگ تأکید و تب فعال به مقادیر پیش‌فرض بازمی‌گردند. علاقه‌مندی‌ها، تاریخچه و ایستگاه‌های سفارشی حفظ می‌شوند."
+            "value": "میزان صدا"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le volume, le thème, l'accent et l'onglet actif reviendront aux valeurs par défaut. Favoris, historique et stations personnalisées sont conservés."
+            "value": "Volume"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "音量、テーマ、アクセント、有効なタブが既定値に戻ります。お気に入り、履歴、カスタム局は保持されます。"
+            "value": "音量"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Громкость, тема, акцент и активная вкладка вернутся к значениям по умолчанию. Избранное, история и свои станции сохранятся."
+            "value": "Громкость"
           }
         },
         "zh": {
           "stringUnit": {
             "state": "translated",
-            "value": "音量、主题、强调色和当前标签将恢复为默认。收藏、历史和自定义电台保留。"
+            "value": "音量"
           }
         }
       }
@@ -10384,8 +11977,6 @@
         }
       }
     },
-    "all.api.radio-browser.info": {},
-    "auto-scroll": {},
     "clicks": {
       "comment": "Sort key — '... by clicks'",
       "extractionState": "manual",
@@ -10566,7 +12157,6 @@
         }
       }
     },
-    "filter logs… ↵": {},
     "from": {
       "comment": "'from <album>'",
       "extractionState": "manual",
@@ -10627,7 +12217,6 @@
         }
       }
     },
-    "https://...": {},
     "jazz, chill, lo-fi": {
       "comment": "Placeholder",
       "extractionState": "manual",
@@ -10688,7 +12277,6 @@
         }
       }
     },
-    "macOS 26.4+": {},
     "next check due": {
       "extractionState": "manual",
       "localizations": {
@@ -10867,62 +12455,62 @@
         }
       }
     },
-    "resolved %lld hosts": {},
-    "until pause": {
+    "until stop": {
+      "comment": "Sleep timer ring caption",
       "extractionState": "manual",
       "localizations": {
         "az": {
           "stringUnit": {
             "state": "translated",
-            "value": "fasiləyə qədər"
+            "value": "dayanana qədər"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "bis zur Pause"
+            "value": "bis zum Stopp"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "until pause"
+            "value": "until stop"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "hasta la pausa"
+            "value": "para detener"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "تا مکث"
+            "value": "تا توقف"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "avant la pause"
+            "value": "avant l’arrêt"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "一時停止まで"
+            "value": "停止まで"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "до паузы"
+            "value": "до остановки"
           }
         },
         "zh": {
           "stringUnit": {
             "state": "translated",
-            "value": "距暂停"
+            "value": "距离停止"
           }
         }
       }
@@ -11399,9 +12987,7 @@
           }
         }
       }
-    },
-    "·": {},
-    "—": {}
+    }
   },
   "version": "1.0"
 }
