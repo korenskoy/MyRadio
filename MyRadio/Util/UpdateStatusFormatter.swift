@@ -23,7 +23,8 @@ enum UpdateStatusFormatter {
                           interval: TimeInterval,
                           now: Date = Date()) -> String? {
         guard let lastCheckedAt else { return nil }
-        let elapsed = now.timeIntervalSince(lastCheckedAt)
+        // Guard against clock skew (lastCheckedAt in the future).
+        let elapsed = max(0, now.timeIntervalSince(lastCheckedAt))
         let remaining = max(0, interval - elapsed)
         if remaining <= 0 { return String(localized: "next check due") }
         let dur = approximateDuration(remaining)

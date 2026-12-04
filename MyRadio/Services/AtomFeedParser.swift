@@ -7,24 +7,43 @@
 
 import Foundation
 
-final class AtomFeedParser: NSObject, XMLParserDelegate {
+nonisolated final class AtomFeedParser: NSObject, XMLParserDelegate {
     struct LatestEntry {
         let version: String
         let url: URL
     }
 
-    /// Returns the newest non-prerelease entry, or nil if none.
-    static func parseLatestStable(data: Data) -> LatestEntry? {
+    private nonisolated static let tagVersionRegex = try? NSRegularExpression(
+        pattern: #"^[vV]?(\d+(?:\.\d+){0,3})$"#
+    )
+    private nonisolated static let titleVersionRegex = try? NSRegularExpression(
+        pattern: #"(?:^|[^0-9A-Za-z])[vV]?(\d+\.\d+(?:\.\d+){0,2})(?:$|[^0-9A-Za-z])"#
+    )
+
+    /// Returns `.none` if the XML is invalid (e.g. captive portal HTML),
+    /// `.some(nil)` if the feed parsed cleanly but had no stable release,
+    /// or `.some(entry)` for the newest valid stable release.
+    nonisolated static func parseFeed(data: Data) -> LatestEntry?? {
         let delegate = AtomFeedParser()
         let parser = XMLParser(data: data)
         parser.delegate = delegate
-        parser.parse()
-        return delegate.entries.first { !UpdateChecker.isPrerelease($0.tag) }
-            .flatMap { entry in
-                guard let version = extractVersion(fromTag: entry.tag) ?? extractVersion(fromTitle: entry.title),
-                      let url = entry.url else { return nil }
-                return LatestEntry(version: version, url: url)
+        guard parser.parse(), delegate.sawFeedRoot else { return nil }
+        let latest = delegate.entries.compactMap { entry -> LatestEntry? in
+            guard !UpdateChecker.isPrerelease(entry.tag),
+                  !UpdateChecker.isPrerelease(entry.title),
+                  let url = entry.url,
+                  Self.isAllowedReleaseURL(url),
+                  let version = extractVersion(fromTag: entry.tag) ?? extractVersion(fromTitle: entry.title) else {
+                return nil
             }
+            return LatestEntry(version: version, url: url)
+        }.first
+        return .some(latest)
+    }
+
+    /// Returns the newest non-prerelease entry, or nil if none.
+    nonisolated static func parseLatestStable(data: Data) -> LatestEntry? {
+        parseFeed(data: data) ?? nil
     }
 
     private struct RawEntry {
@@ -34,15 +53,20 @@ final class AtomFeedParser: NSObject, XMLParserDelegate {
     }
 
     private var entries: [RawEntry] = []
+    private var sawFeedRoot = false
     private var insideEntry = false
     private var currentElement: String?
     private var titleBuffer = ""
 
-    func parser(_ parser: XMLParser,
-                didStartElement elementName: String,
-                namespaceURI: String?,
-                qualifiedName qName: String?,
-                attributes attributeDict: [String: String]) {
+    nonisolated func parser(_ parser: XMLParser,
+                            didStartElement elementName: String,
+                            namespaceURI: String?,
+                            qualifiedName qName: String?,
+                            attributes attributeDict: [String: String]) {
+        if elementName == "feed" {
+            sawFeedRoot = true
+            return
+        }
         if elementName == "entry" {
             insideEntry = true
             entries.append(RawEntry(title: "", tag: "", url: nil))
@@ -60,15 +84,15 @@ final class AtomFeedParser: NSObject, XMLParserDelegate {
         }
     }
 
-    func parser(_ parser: XMLParser, foundCharacters string: String) {
+    nonisolated func parser(_ parser: XMLParser, foundCharacters string: String) {
         guard insideEntry, currentElement == "title" else { return }
         titleBuffer += string
     }
 
-    func parser(_ parser: XMLParser,
-                didEndElement elementName: String,
-                namespaceURI: String?,
-                qualifiedName qName: String?) {
+    nonisolated func parser(_ parser: XMLParser,
+                            didEndElement elementName: String,
+                            namespaceURI: String?,
+                            qualifiedName qName: String?) {
         if elementName == "title", insideEntry, entries.last?.title.isEmpty == true {
             entries[entries.count - 1].title = titleBuffer.trimmingCharacters(in: .whitespacesAndNewlines)
             titleBuffer = ""
@@ -79,22 +103,24 @@ final class AtomFeedParser: NSObject, XMLParserDelegate {
         currentElement = nil
     }
 
-    /// Strip leading "v" and accept "1", "1.2", "1.2.3", "1.2.3.4".
-    static func extractVersion(fromTag tag: String) -> String? {
-        let stripped = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
-        return matchVersion(in: stripped)
+    /// Strip leading "v" and accept anchored "1", "1.2", "1.2.3", "1.2.3.4".
+    nonisolated static func extractVersion(fromTag tag: String) -> String? {
+        matchVersion(in: tag, using: tagVersionRegex)
     }
 
-    static func extractVersion(fromTitle title: String) -> String? {
-        matchVersion(in: title)
+    nonisolated static func extractVersion(fromTitle title: String) -> String? {
+        matchVersion(in: title, using: titleVersionRegex)
     }
 
-    private static func matchVersion(in raw: String) -> String? {
-        let pattern = #"(\d+(?:\.\d+){0,3})"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+    private nonisolated static func matchVersion(in raw: String, using regex: NSRegularExpression?) -> String? {
+        guard let regex else { return nil }
         let range = NSRange(raw.startIndex..., in: raw)
         guard let match = regex.firstMatch(in: raw, range: range),
               let r = Range(match.range(at: 1), in: raw) else { return nil }
         return String(raw[r])
+    }
+
+    private nonisolated static func isAllowedReleaseURL(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "https" && url.host?.lowercased() == "github.com"
     }
 }

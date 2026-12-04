@@ -19,6 +19,7 @@ final class UpdateChecker: ObservableObject {
 
     @Published private(set) var availableUpdate: AvailableUpdate?
     @Published private(set) var lastCheckedAt: Date?
+    @Published private(set) var lastError: String?
     @Published private(set) var isChecking: Bool = false
     @Published var autoCheckOnLaunch: Bool {
         didSet {
@@ -31,6 +32,10 @@ final class UpdateChecker: ObservableObject {
 
     private static let autoCheckKey = "autoCheckUpdates"
     private static let log = Logger(subsystem: "ru.korenskoy.MyRadio", category: "UpdateChecker")
+    private nonisolated static let prereleaseRegex = try? NSRegularExpression(
+        pattern: #"(?<![a-z])(alpha|beta|rc|preview|dev|nightly|pre|canary|snapshot)(?![a-z])"#,
+        options: .caseInsensitive
+    )
     private let feedURL = URL(string: "https://github.com/korenskoy/MyRadio/releases.atom")!
     private let session: URLSession
     private var timer: Timer?
@@ -52,31 +57,41 @@ final class UpdateChecker: ObservableObject {
         timer = nil
     }
 
-    deinit {
-        timer?.invalidate()
-    }
-
     func checkNow() async {
+        guard !isChecking else { return }
         isChecking = true
+        lastError = nil
         defer { isChecking = false }
 
         var request = URLRequest(url: feedURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
         request.setValue("application/atom+xml", forHTTPHeaderField: "Accept")
         do {
             let (data, response) = try await NetworkActivityLog.shared.tracked(request, session: session)
-            guard let http = response as? HTTPURLResponse else { return }
+            guard let http = response as? HTTPURLResponse else {
+                lastError = String(localized: "Invalid server response")
+                return
+            }
             guard (200..<300).contains(http.statusCode) else {
                 Self.log.error("Atom feed HTTP \(http.statusCode)")
-                lastCheckedAt = Date()
+                lastError = String(localized: "Update server returned HTTP \(http.statusCode)")
+                return
+            }
+            guard let parsed = AtomFeedParser.parseFeed(data: data) else {
+                Self.log.error("Atom feed XML invalid")
+                lastError = String(localized: "Could not parse release feed")
                 return
             }
             lastCheckedAt = Date()
-            guard let latest = AtomFeedParser.parseLatestStable(data: data) else {
+            guard let latest = parsed else {
                 Self.log.notice("No usable entry in atom feed")
                 availableUpdate = nil
                 return
             }
             let current = AppVersion.marketing
+            guard current.first?.isNumber == true else {
+                Self.log.notice("Skipping version compare: unknown current version '\(current, privacy: .public)'")
+                return
+            }
             if Self.compareSemver(latest.version, current) == .orderedDescending {
                 Self.log.notice("Update available: \(latest.version, privacy: .public) > \(current, privacy: .public)")
                 availableUpdate = AvailableUpdate(version: latest.version, url: latest.url)
@@ -85,6 +100,7 @@ final class UpdateChecker: ObservableObject {
             }
         } catch {
             Self.log.error("Atom feed fetch failed: \(error.localizedDescription, privacy: .public)")
+            lastError = error.localizedDescription
         }
     }
 
@@ -117,12 +133,11 @@ final class UpdateChecker: ObservableObject {
         return .orderedSame
     }
 
-    /// Reject prerelease tags (beta/alpha/rc/preview/dev/nightly).
+    /// Reject prerelease tags (beta/alpha/rc/preview/dev/nightly/pre/canary/snapshot).
     /// Letter-boundary lookarounds so "rc1" and "-beta" match while
     /// "developer", "march", "preview-er-wrong-context" do not.
     nonisolated static func isPrerelease(_ raw: String) -> Bool {
-        let pattern = #"(?<![a-z])(alpha|beta|rc|preview|dev|nightly)(?![a-z])"#
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return false }
+        guard let regex = prereleaseRegex else { return false }
         let range = NSRange(raw.startIndex..., in: raw)
         return regex.firstMatch(in: raw, range: range) != nil
     }

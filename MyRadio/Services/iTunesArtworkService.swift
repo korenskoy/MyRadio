@@ -16,11 +16,9 @@ struct iTunesTrack: Identifiable {
     let trackViewURL: String?    // Apple Music
 
     var duration: String? {
-        guard let ms = durationMs else { return nil }
+        guard let ms = durationMs, ms >= 0 else { return nil }
         let s = ms / 1000
-        let mins = (s / 60).formatted()
-        let secs = String(format: "%02d", locale: Locale.current, s % 60)
-        return "\(mins):\(secs)"
+        return Duration.seconds(s).formatted(.time(pattern: .minuteSecond))
     }
 
     var artwork600: URL? {
@@ -40,6 +38,15 @@ private final class TracksBox {
 actor iTunesArtworkService {
     static let shared = iTunesArtworkService()
 
+    private let maxImageBytes = 4 * 1024 * 1024
+    private let session: URLSession = {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 12
+        cfg.timeoutIntervalForResource = 20
+        cfg.urlCache = nil
+        return URLSession(configuration: cfg)
+    }()
+
     // Bounded so a long listening session can't grow these without limit.
     private let tracksCache: NSCache<NSString, TracksBox> = {
         let c = NSCache<NSString, TracksBox>()
@@ -49,6 +56,7 @@ actor iTunesArtworkService {
     private let imageCache: NSCache<NSURL, NSImage> = {
         let c = NSCache<NSURL, NSImage>()
         c.countLimit = 100
+        c.totalCostLimit = 32 * 1024 * 1024
         return c
     }()
     private var inFlightTracks: [String: Task<[iTunesTrack], Never>] = [:]
@@ -83,16 +91,23 @@ actor iTunesArtworkService {
     }
 
     func image(from url: URL) async -> NSImage? {
+        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+            return nil
+        }
         let key = url.absoluteString
         if let c = imageCache.object(forKey: url as NSURL) { return c }
         if let t = inFlightImages[key] { return await t.value }
 
+        let session = self.session
+        let maxBytes = self.maxImageBytes
         let task = Task<NSImage?, Never> {
             defer { inFlightImages.removeValue(forKey: key) }
-            guard let (data, response) = try? await NetworkActivityLog.shared.tracked(url),
+            guard let (data, response) = try? await NetworkActivityLog.shared.tracked(url, session: session),
                   let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+                  data.count <= maxBytes,
                   let img = NSImage(data: data) else { return nil }
-            imageCache.setObject(img, forKey: url as NSURL)
+            let cost = max(1, Int(img.size.width * img.size.height * 4))
+            imageCache.setObject(img, forKey: url as NSURL, cost: cost)
             return img
         }
         inFlightImages[key] = task
@@ -117,7 +132,7 @@ actor iTunesArtworkService {
         ]
         guard let url = comps?.url else { return [] }
 
-        guard let (data, response) = try? await NetworkActivityLog.shared.tracked(url),
+        guard let (data, response) = try? await NetworkActivityLog.shared.tracked(url, session: session),
               let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let results = json["results"] as? [[String: Any]]

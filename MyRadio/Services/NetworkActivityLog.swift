@@ -45,40 +45,58 @@ final class NetworkActivityLog {
     /// Performs a GET and records its timing/status/size. Mirrors
     /// `URLSession.data(from:)` so call sites barely change.
     nonisolated func tracked(_ url: URL, session: URLSession = .shared) async throws -> (Data, URLResponse) {
-        let start = Date()
+        let clock = ContinuousClock()
+        let start = clock.now
         do {
             let (data, response) = try await session.data(from: url)
-            let ms = Int(Date().timeIntervalSince(start) * 1000)
+            let ms = Self.elapsedMs(since: start, on: clock)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             add(method: "GET", url: url.absoluteString, status: status, ms: ms, bytes: data.count)
             return (data, response)
         } catch {
-            let ms = Int(Date().timeIntervalSince(start) * 1000)
-            add(method: "GET", url: url.absoluteString, status: 0, ms: ms, bytes: 0)
+            if !Self.isCancellation(error) {
+                let ms = Self.elapsedMs(since: start, on: clock)
+                add(method: "GET", url: url.absoluteString, status: 0, ms: ms, bytes: 0)
+            }
             throw error
         }
     }
 
     /// `URLRequest` variant for callers that set headers/method explicitly.
     nonisolated func tracked(_ request: URLRequest, session: URLSession) async throws -> (Data, URLResponse) {
-        let start = Date()
+        let clock = ContinuousClock()
+        let start = clock.now
         let method = request.httpMethod ?? "GET"
         let urlString = request.url?.absoluteString ?? "—"
         do {
             let (data, response) = try await session.data(for: request)
-            let ms = Int(Date().timeIntervalSince(start) * 1000)
+            let ms = Self.elapsedMs(since: start, on: clock)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             add(method: method, url: urlString, status: status, ms: ms, bytes: data.count)
             return (data, response)
         } catch {
-            let ms = Int(Date().timeIntervalSince(start) * 1000)
-            add(method: method, url: urlString, status: 0, ms: ms, bytes: 0)
+            if !Self.isCancellation(error) {
+                let ms = Self.elapsedMs(since: start, on: clock)
+                add(method: method, url: urlString, status: 0, ms: ms, bytes: 0)
+            }
             throw error
         }
     }
 
-    nonisolated private static let formatter: DateFormatter = {
+    private nonisolated static func elapsedMs(since start: ContinuousClock.Instant, on clock: ContinuousClock) -> Int {
+        let d = start.duration(to: clock.now)
+        return max(0, Int(d.components.seconds * 1000) + Int(d.components.attoseconds / 1_000_000_000_000_000))
+    }
+
+    private nonisolated static func isCancellation(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        if let urlError = error as? URLError, urlError.code == .cancelled { return true }
+        return false
+    }
+
+    nonisolated(unsafe) private static let formatter: DateFormatter = {
         let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "HH:mm:ss.SSS"
         return f
     }()

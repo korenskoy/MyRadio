@@ -10,7 +10,7 @@ final class DebugLog {
     var logsNewestFirst: Bool = false
 
     init(capacity: Int = 500) {
-        self.capacity = capacity
+        self.capacity = max(1, capacity)
     }
 
     /// Safe to call from any thread/actor (RBK logger callbacks, the persistence
@@ -43,10 +43,10 @@ final class DebugLog {
             .joined(separator: "\n")
     }
 
-    // DateFormatter is thread-safe for formatting (macOS 10.9+) and only ever
-    // read here, so sharing it across `append` callers is fine.
-    nonisolated private static let formatter: DateFormatter = {
+    // POSIX locale keeps ASCII timestamps in English DevTools even under RTL/Persian locales.
+    nonisolated(unsafe) private static let formatter: DateFormatter = {
         let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "HH:mm:ss.SSS"
         return f
     }()
@@ -58,21 +58,21 @@ final class DebugLog {
 
 // MARK: - LogEntry
 
-struct LogEntry: Identifiable {
+struct LogEntry: Identifiable, Sendable {
     let id = UUID()
     let time: String
     let level: Level
     let message: String
     let source: String
 
-    enum Level: String, CaseIterable {
+    enum Level: String, CaseIterable, Sendable {
         case debug, info, warn, error
     }
 }
 
 // MARK: - RadioBrowserKit LoggerProtocol bridge
 
-final class RBKLogBridge: LoggerProtocol {
+nonisolated final class RBKLogBridge: LoggerProtocol {
     private let log: DebugLog
 
     init(_ log: DebugLog) { self.log = log }
