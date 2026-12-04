@@ -261,8 +261,6 @@ private struct NowPlayingView: View {
     @Environment(AppState.self) private var state
     @Environment(\.appColors) private var colors
 
-    @State private var trackArtwork: NSImage?
-    @State private var tracks: [iTunesTrack] = []
     @State private var showSheet = false
     @State private var hovered = false
 
@@ -274,7 +272,7 @@ private struct NowPlayingView: View {
                 parts.dropFirst().joined(separator: " - ").trimmingCharacters(in: .whitespaces))
     }
 
-    private var isClickable: Bool { !tracks.isEmpty }
+    private var isClickable: Bool { !state.currentTracks.isEmpty }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -284,7 +282,7 @@ private struct NowPlayingView: View {
                         colors: [Color(hex: 0xC45030), Color(hex: 0x6B1880)],
                         startPoint: .topLeading, endPoint: .bottomTrailing
                     ))
-                if let img = trackArtwork {
+                if let img = state.currentTrackArtwork {
                     Image(nsImage: img)
                         .resizable()
                         .aspectRatio(contentMode: .fill)
@@ -325,38 +323,19 @@ private struct NowPlayingView: View {
                 .strokeBorder(colors.border, lineWidth: 0.5)
         )
         .clipShape(RoundedRectangle(cornerRadius: AppLayout.rMd))
-        .padding(.top, 18)
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
         .pointingHandCursor(active: isClickable)
         .onTapGesture { if isClickable { showSheet = true } }
+        .padding(.top, 18)
         .sheet(isPresented: $showSheet) {
             TrackInfoSheet(
                 stationName: state.currentStation?.name ?? "",
-                tracks: tracks,
+                tracks: state.currentTracks,
                 onDismiss: { showSheet = false }
             )
             .environment(\.appColors, colors)
             .environment(\.layoutDirection, MyRadioApp.preferredLayoutDirection)
-        }
-        // .task(id:) cancels the previous fetch when the title changes, so a
-        // slow lookup for an old track can't overwrite the new track's artwork.
-        .task(id: state.nowPlayingTitle) {
-            trackArtwork = nil
-            tracks = []
-            state.currentTrackArtwork = nil
-            guard let p = parsed else { return }
-            let fetched = await iTunesArtworkService.shared.tracks(
-                artist: p.artist, title: p.title
-            )
-            guard !Task.isCancelled else { return }
-            tracks = fetched
-            let img = await iTunesArtworkService.shared.artwork(
-                artist: p.artist, title: p.title
-            )
-            guard !Task.isCancelled else { return }
-            trackArtwork = img
-            state.currentTrackArtwork = img
         }
     }
 }

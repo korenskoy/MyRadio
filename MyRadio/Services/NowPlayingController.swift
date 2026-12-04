@@ -9,7 +9,8 @@ final class NowPlayingController {
     // Weak: AppState owns this controller, so a strong back-reference would be a
     // retain cycle (and would keep AppState alive forever).
     private weak var state: AppState?
-    private var commandTargets: [(MPRemoteCommand, Any)] = []
+    private nonisolated(unsafe) var commandTargets: [(MPRemoteCommand, Any)] = []
+    private var artworkTask: Task<Void, Never>?
 
     init(state: AppState) {
         self.state = state
@@ -35,11 +36,25 @@ final class NowPlayingController {
         rc.nextTrackCommand.isEnabled = false
         rc.previousTrackCommand.isEnabled = false
 
+        // MediaRemote may invoke target closures on a background XPC queue, so
+        // hop to @MainActor before touching AppState / AVPlayer.
         commandTargets = [
-            (rc.playCommand,            rc.playCommand.addTarget  { [weak self] _ in self?.state?.togglePlayPause(); return .success }),
-            (rc.pauseCommand,           rc.pauseCommand.addTarget { [weak self] _ in self?.state?.togglePlayPause(); return .success }),
-            (rc.togglePlayPauseCommand, rc.togglePlayPauseCommand.addTarget { [weak self] _ in self?.state?.togglePlayPause(); return .success }),
-            (rc.stopCommand,            rc.stopCommand.addTarget  { [weak self] _ in self?.state?.stopPlayback();    return .success }),
+            (rc.playCommand, rc.playCommand.addTarget { [weak self] _ in
+                Task { @MainActor [weak self] in self?.state?.resumeIfStopped() }
+                return .success
+            }),
+            (rc.pauseCommand, rc.pauseCommand.addTarget { [weak self] _ in
+                Task { @MainActor [weak self] in self?.state?.pauseIfPlaying() }
+                return .success
+            }),
+            (rc.togglePlayPauseCommand, rc.togglePlayPauseCommand.addTarget { [weak self] _ in
+                Task { @MainActor [weak self] in self?.state?.togglePlayPause() }
+                return .success
+            }),
+            (rc.stopCommand, rc.stopCommand.addTarget { [weak self] _ in
+                Task { @MainActor [weak self] in self?.state?.stopPlayback() }
+                return .success
+            }),
         ]
     }
 
@@ -58,6 +73,9 @@ final class NowPlayingController {
     // MARK: - Info update
 
     private func update() {
+        artworkTask?.cancel()
+        artworkTask = nil
+
         guard let state else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             MPNowPlayingInfoCenter.default().playbackState = .stopped
@@ -89,14 +107,15 @@ final class NowPlayingController {
             }
         } else {
             info[MPMediaItemPropertyTitle]  = station.name
-            info[MPMediaItemPropertyArtist] = "Live"
+            info[MPMediaItemPropertyArtist] = String(localized: "Live")
         }
 
         MPNowPlayingInfoCenter.default().playbackState = state.isPlaying ? .playing : .paused
 
-        // Artwork: prefer iTunes track art (synced from NowPlayingView); fall back to station favicon.
+        // Artwork: prefer iTunes track art (owned by AppState); fall back to station favicon.
         // Access currentTrackArtwork synchronously so withObservationTracking re-fires on changes.
-        if let trackImg = state.currentTrackArtwork {
+        if let trackImg = state.currentTrackArtwork,
+           trackImg.size.width > 0, trackImg.size.height > 0 {
             var patched = info
             patched[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: trackImg.size) { _ in trackImg }
             MPNowPlayingInfoCenter.default().nowPlayingInfo = patched
@@ -104,11 +123,15 @@ final class NowPlayingController {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = info
             let uuid    = station.stationuuid
             let favicon = station.favicon
-            Task { @MainActor [weak self] in
-                guard let nsImage = await ArtworkCache.shared.image(for: uuid, faviconURL: favicon) else { return }
-                // The station may have changed while the favicon loaded — don't
-                // paint stale artwork onto the new station's Now Playing info.
-                guard self?.state?.currentStation?.stationuuid == uuid else { return }
+            artworkTask = Task { @MainActor [weak self] in
+                guard let nsImage = await ArtworkCache.shared.image(for: uuid, faviconURL: favicon),
+                      !Task.isCancelled,
+                      nsImage.size.width > 0, nsImage.size.height > 0 else { return }
+                // Don't overwrite a newer station or iTunes track artwork that
+                // arrived while the favicon was still downloading.
+                guard let state = self?.state,
+                      state.currentStation?.stationuuid == uuid,
+                      state.currentTrackArtwork == nil else { return }
                 let artwork = MPMediaItemArtwork(boundsSize: nsImage.size) { _ in nsImage }
                 var patched = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? info
                 patched[MPMediaItemPropertyArtwork] = artwork

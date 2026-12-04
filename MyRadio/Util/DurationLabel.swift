@@ -18,13 +18,14 @@ enum DurationLabel {
     /// Narrow label for a whole-minute duration: "5m" / "1h" / "1h 30m"
     /// (or the same with the localized digits + unit abbreviations).
     static func narrow(minutes: Int) -> String {
-        let hours = minutes / 60
-        let mins = minutes % 60
+        let clamped = max(0, minutes)
+        let hours = clamped / 60
+        let mins = clamped % 60
         let units: Set<Duration.UnitsFormatStyle.Unit>
         if hours == 0       { units = [.minutes] }
         else if mins == 0   { units = [.hours] }
         else                { units = [.hours, .minutes] }
-        return Duration.seconds(minutes * 60)
+        return Duration.seconds(clamped * 60)
             .formatted(.units(allowed: units, width: .narrow))
     }
 
@@ -32,7 +33,12 @@ enum DurationLabel {
     /// "8h" / "1h 23m". Picks the coarsest set of units that still surfaces a
     /// non-zero value, matching the original sleep-timer behaviour.
     static func narrow(seconds totalSecondsRaw: TimeInterval) -> String {
-        let totalSeconds = Int(max(0, totalSecondsRaw))
+        guard totalSecondsRaw.isFinite else {
+            return Duration.seconds(0).formatted(.units(allowed: [.seconds], width: .narrow))
+        }
+        let clampedRaw = max(0, totalSecondsRaw)
+        // Avoid showing "0s" during the final sub-second before firing.
+        let totalSeconds = clampedRaw > 0 && clampedRaw < 1 ? 1 : Int(clampedRaw)
         let mins = totalSeconds / 60
         let secs = totalSeconds % 60
 
@@ -43,7 +49,7 @@ enum DurationLabel {
             // Past 90 s of remaining time the seconds tick is just noise; once
             // we're under a minute and a half we surface mm:ss so the user
             // sees the final countdown.
-            units = totalSecondsRaw > 90 ? [.minutes] : [.minutes, .seconds]
+            units = totalSeconds > 90 ? [.minutes] : [.minutes, .seconds]
         } else {
             units = [.seconds]
         }

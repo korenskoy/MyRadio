@@ -25,7 +25,9 @@ final class AppState {
         }
     }
     var nowPlayingTitle: String? { streamPlayer.nowPlayingTitle }
+    var currentTracks: [iTunesTrack] = []
     var currentTrackArtwork: NSImage?
+    private var trackLookupTask: Task<Void, Never>?
 
     // MARK: - Navigation
     var activeTab: TabKind = .discover {
@@ -375,6 +377,9 @@ final class AppState {
 
     init() {
         streamPlayer.configure(log: debugLog)
+        streamPlayer.onNowPlayingTitleChange = { [weak self] title in
+            self?.refreshTrackMetadata(for: title)
+        }
         sleepTimer.onFire = { [weak self] in
             self?.stopPlayback()
             NotificationService.fireSleepTimerExpired()
@@ -493,14 +498,48 @@ final class AppState {
     /// (e.g. a station restored on launch but not auto-played), it starts playback.
     func togglePlayPause() {
         if streamPlayer.isLoaded {
-            recordHistoryForCurrentStation()
-            streamPlayer.stop()
-            sessionStartTime = nil
-            segmentStartTime = nil
-            accumulatedPlayTime = 0
-            persistPreferences()   // wasPlaying = false now
-        } else if let station = currentStation {
-            play(station)
+            pauseIfPlaying()
+        } else {
+            resumeIfStopped()
+        }
+    }
+
+    func pauseIfPlaying() {
+        guard streamPlayer.isLoaded else { return }
+        recordHistoryForCurrentStation()
+        streamPlayer.stop()
+        sessionStartTime = nil
+        segmentStartTime = nil
+        accumulatedPlayTime = 0
+        persistPreferences()   // wasPlaying = false now
+    }
+
+    func resumeIfStopped() {
+        guard !streamPlayer.isLoaded, let station = currentStation else { return }
+        play(station)
+    }
+
+    private func refreshTrackMetadata(for rawTitle: String?) {
+        trackLookupTask?.cancel()
+        trackLookupTask = nil
+        currentTracks = []
+        currentTrackArtwork = nil
+
+        guard let rawTitle, !rawTitle.isEmpty else { return }
+        let parts = rawTitle.components(separatedBy: " - ")
+        guard parts.count >= 2 else { return }
+        let artist = parts[0].trimmingCharacters(in: .whitespaces)
+        let title = parts.dropFirst().joined(separator: " - ").trimmingCharacters(in: .whitespaces)
+        guard !artist.isEmpty, !title.isEmpty else { return }
+
+        trackLookupTask = Task { @MainActor [weak self] in
+            let fetched = await iTunesArtworkService.shared.tracks(artist: artist, title: title)
+            guard !Task.isCancelled, let self else { return }
+            self.currentTracks = fetched
+            guard let artURL = fetched.first?.artwork600 else { return }
+            let img = await iTunesArtworkService.shared.image(from: artURL)
+            guard !Task.isCancelled else { return }
+            self.currentTrackArtwork = img
         }
     }
 

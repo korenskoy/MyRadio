@@ -14,8 +14,8 @@ enum NotificationService {
 
     static func fireSleepTimerExpired() {
         let content = UNMutableNotificationContent()
-        content.title = "Sleep timer finished"
-        content.body = "Playback has been stopped."
+        content.title = String(localized: "Sleep timer finished")
+        content.body = String(localized: "Playback has been stopped.")
         content.sound = .default
 
         let request = UNNotificationRequest(
